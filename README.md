@@ -1,19 +1,18 @@
 <div align="center">
 
-<a href="#!"><img src="https://capsule-render.vercel.app/api?type=waving&color=0:00f7ff,50:7928ca,100:ff007f&height=220&section=header&text=VIDEOENCODER%20PRO&fontSize=42&fontColor=ffffff&animation=twinkling&fontAlignY=38&desc=Next-Gen%20Unified%20Media%20Processing%2C%20Merge%20%26%20Transcoding%20Engine&descAlignY=60&descSize=17" width="100%"/></a>
+<a href="#!"><img src="https://capsule-render.vercel.app/api?type=waving&color=0:00f7ff,50:7928ca,100:ff007f&height=220&section=header&text=VIDEOENCODER%20PRO&fontSize=40&fontColor=ffffff&animation=twinkling&fontAlignY=38&desc=Unified%20Media%20Processing%20%7C%20FFmpeg%20Engine&descAlignY=60&descSize=18" width="100%"/></a>
 
 <p align="center">
-  <img src="https://i.pinimg.com/originals/da/fd/8f/dafd8f2f12e57d5af744cb83cc249317.png" alt="VideoEncoder Engine Banner" width="100%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
+  <img src="https://i.pinimg.com/originals/da/fd/8f/dafd8f2f12e57d5af744cb83cc249317.png" alt="VideoEncoder Engine Banner" width="100%">
 </p>
 
-# ⚡ VideoEncoder Pro
 ### Next-Gen Unified Media Processing, Merge & Transcoding Engine
 <p align="center">
   <b>A high-throughput, asynchronous video encoding, merging, and stream-editing suite for Telegram.</b>
 </p>
 
 <a href="https://t.me/Unrated_Coder">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=20&duration=2500&pause=800&color=00F7FF&center=true&vCenter=true&width=680&lines=Welcome+To+VideoEncoder+Pro!;High-Throughput+Single-Pass+FFmpeg+Engine!;Video+Merging%2C+Muxing+%26+Stream+Editing!;Powered+by+cbgram+%2B+cbcrypto+%26+MongoDB+Async!" alt="Typing Animation" />
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=20&duration=2500&pause=800&color=00F7FF&center=true&vCenter=true&width=650&lines=Welcome+To+VideoEncoder+Pro!;Single-Pass+FFmpeg+Transcoding+Engine!;Video+Merging%2C+Muxing+%26+Stream+Editing!;cbgram+%2B+cbcrypto+%26+MongoDB+Async!" alt="Typing Animation" />
 </a>
 
 <p align="center">
@@ -25,18 +24,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Unrated-Coder/Encoding-Bot/network/members">
-    <img src="https://img.shields.io/github/forks/Unrated-Coder/Encoding-Bot?style=for-the-badge&color=00f7ff&logo=git&logoColor=000000" alt="Forks" />
-  </a>
-  <a href="https://github.com/Unrated-Coder/Encoding-Bot/stargazers">
-    <img src="https://img.shields.io/github/stars/Unrated-Coder/Encoding-Bot?style=for-the-badge&color=7928ca&logo=star&logoColor=ffffff" alt="Stars" />
-  </a>
-  <a href="https://github.com/Unrated-Coder/Encoding-Bot/issues">
-    <img src="https://img.shields.io/github/issues/Unrated-Coder/Encoding-Bot?style=for-the-badge&color=ff007f&logo=github&logoColor=ffffff" alt="Issues" />
-  </a>
-  <a href="https://t.me/Unrated_Coder">
-    <img src="https://img.shields.io/badge/Official_Channel-@Unrated__Coder-0088cc?style=for-the-badge&logo=telegram&logoColor=white" alt="Channel">
-  </a>
+  <a href="https://github.com/Unrated-Coder/Encoding-Bot/network/members"><img src="https://img.shields.io/github/forks/Unrated-Coder/Encoding-Bot?style=for-the-badge&color=00f7ff&logo=git&logoColor=000000" alt="Forks" /></a>
+  <a href="https://github.com/Unrated-Coder/Encoding-Bot/stargazers"><img src="https://img.shields.io/github/stars/Unrated-Coder/Encoding-Bot?style=for-the-badge&color=7928ca&logo=star&logoColor=ffffff" alt="Stars" /></a>
+  <a href="https://github.com/Unrated-Coder/Encoding-Bot/issues"><img src="https://img.shields.io/github/issues/Unrated-Coder/Encoding-Bot?style=for-the-badge&color=ff007f&logo=github&logoColor=ffffff" alt="Issues" /></a>
+  <a href="https://t.me/Unrated_Coder"><img src="https://img.shields.io/badge/Official_Channel-@Unrated__Coder-0088cc?style=for-the-badge&logo=telegram&logoColor=white" alt="Channel"></a>
 </p>
 
 <p align="center">
@@ -80,15 +71,22 @@
 
 ## 🏗️ Architecture & Pipeline
 
-```text
-Telegram Input ──► cbgram + cbcrypto Download ──► Task Queue (Motor Async State)
-                                                         │
-                                                         ▼
-                                            Single-Pass FFmpeg Worker
-                                    (Encode │ Merge │ Mux │ Watermark │ Subtitles)
-                                                         │
-                                                         ▼
-Telegram Output ◄── cbgram + cbcrypto Upload ◄── Cleanup & Log Dispatch
+```mermaid
+flowchart LR
+    A["01. Telegram Input\n(Video • Audio • Sub • Batch)"]
+    B["02. MTProto Engine\n(cbgram 3.1.9 + cbcrypto)"]
+    C["03. Async Queue\n(MongoDB • Motor State)"]
+    D["04. FFmpeg Worker\n(Single-Pass Encode • Merge\nMux • Watermark • Subs)"]
+    E["05. Output & Logs\n(Upload • Cleanup • Log Channel)"]
+
+    A --> B --> C --> D --> E
+    D -. "Live Progress / State" .-> C
+
+    style A fill:#082a3b,stroke:#00f7ff,stroke-width:2px,color:#ffffff
+    style B fill:#2e1808,stroke:#ff6b00,stroke-width:2px,color:#ffffff
+    style C fill:#0d2614,stroke:#47a248,stroke-width:2px,color:#ffffff
+    style D fill:#241142,stroke:#b378ff,stroke-width:3px,color:#ffffff
+    style E fill:#330c23,stroke:#ff007f,stroke-width:2px,color:#ffffff
 ```
 
 <div align="center">
@@ -246,17 +244,11 @@ python3 bot.py
 This project is designed, built, and maintained by:
 
 <p align="center">
-  <a href="https://t.me/Og_Luffytaro">
-    <img src="https://img.shields.io/badge/Lead%20Architect-Luffytaro-00F7FF?style=for-the-badge&logo=telegram&logoColor=black" alt="Luffytaro" />
-  </a>
+  <a href="https://t.me/Og_Luffytaro"><img src="https://img.shields.io/badge/Lead%20Architect-Luffytaro-00F7FF?style=for-the-badge&logo=telegram&logoColor=black" alt="Luffytaro" /></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="https://t.me/Unrated_Coder">
-    <img src="https://img.shields.io/badge/Official%20Channel-Unrated%20Coder-7928CA?style=for-the-badge&logo=telegram&logoColor=white" alt="Unrated Coder" />
-  </a>
+  <a href="https://t.me/Unrated_Coder"><img src="https://img.shields.io/badge/Official%20Channel-Unrated%20Coder-7928CA?style=for-the-badge&logo=telegram&logoColor=white" alt="Unrated Coder" /></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="https://github.com/Unrated-Coder/Encoding-Bot">
-    <img src="https://img.shields.io/badge/GitHub-Encoding--Bot-FF007F?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repository" />
-  </a>
+  <a href="https://github.com/Unrated-Coder/Encoding-Bot"><img src="https://img.shields.io/badge/GitHub-Encoding--Bot-FF007F?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repository" /></a>
 </p>
 
 ## ⚠️ Notes & Disclaimer
