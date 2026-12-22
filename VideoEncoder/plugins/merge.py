@@ -218,7 +218,7 @@ async def merge_add_command(client: Client, message: Message):
     group=1,
 )
 async def merge_media_collector(client: Client, message: Message):
-    if not message.from_user:
+    if not message.from_user or not await check_chat(message, chat='Both'):
         return
     key = (message.chat.id, message.from_user.id)
     session = merge_sessions.get(key)
@@ -390,6 +390,12 @@ async def _execute_merge_task(client: Client, status_msg: Message, session: dict
 
 @Client.on_callback_query(filters.regex("^m_"))
 async def merge_callback_handler(client: Client, cb: CallbackQuery):
+    if not cb.message or not cb.from_user:
+        return
+    _auth_msg = type('_AuthMsg', (), {'chat': cb.message.chat, 'from_user': cb.from_user})()
+    if not await check_chat(_auth_msg, chat='Both'):
+        await cb.answer('Not authorized.', show_alert=True)
+        return
     data = cb.data
     key = (cb.message.chat.id, cb.from_user.id)
     session = merge_sessions.get(key)

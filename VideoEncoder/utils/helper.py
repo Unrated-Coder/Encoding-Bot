@@ -45,7 +45,7 @@ async def check_chat(message, chat):
     get_sudo = (await db.get_sudo() or "").strip()
     get_auth = (await db.get_chat() or "").strip()
 
-    if user_id in owner or (owner and user_id == owner[0]) or user_id == 885190545:
+    if user_id in owner:
         title = 'God'
     elif user_id in sudo_users or chat_id in sudo_users or (get_sudo and (str(user_id) in get_sudo.split() or str(chat_id) in get_sudo.split())):
         title = 'Sudo'

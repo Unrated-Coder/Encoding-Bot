@@ -42,7 +42,7 @@ async def docupload(client, message):
 @Client.on_message(filters.command('vupload'))
 async def videoupload(client, message):
     c = await check_chat(message, chat='Sudo')
-    if c is None:
+    if not c:
         return
     c_time = time.time()
     file = os.path.expanduser(' '.join(message.command[1:]))
@@ -67,7 +67,7 @@ async def videoupload(client, message):
 @Client.on_message(filters.command('gupload'))
 async def driveupload(client, message):
     c = await check_chat(message, chat='Sudo')
-    if c is None:
+    if not c:
         return
     new_file = os.path.expanduser(' '.join(message.command[1:]))
     if not new_file:
@@ -87,7 +87,7 @@ async def driveupload(client, message):
 @Client.on_message(filters.command('logs'))
 async def logsup(client, message):
     c = await check_chat(message, chat='Sudo')
-    if c is None:
+    if not c:
         return
     file = 'VideoEncoder/utils/extras/logs.txt'
     caption = sc('#logs')

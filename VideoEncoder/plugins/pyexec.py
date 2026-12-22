@@ -16,8 +16,8 @@ from ..utils.helper import check_chat
 
 @Client.on_message(filters.command('exec'))
 async def run_code(client, message):
-    c = await check_chat(message, chat='Sudo')
-    if c is None:
+    c = await check_chat(message, chat='Owner')
+    if not c:
         return
 
     class UniqueExecReturnIdentifier:
@@ -92,8 +92,8 @@ async def run_code(client, message):
 
 @Client.on_message(filters.command('sh'))
 async def run_shell(client, message):
-    c = await check_chat(message, chat='Sudo')
-    if c is None:
+    c = await check_chat(message, chat='Owner')
+    if not c:
         return
     if len(message.text.split(None, 1)) < 2:
         await message.reply_text('Usage: /sh [command]')

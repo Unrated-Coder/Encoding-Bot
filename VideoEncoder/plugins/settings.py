@@ -34,7 +34,7 @@ async def settings_handler(bot: Client, event: Message):
 @Client.on_message(filters.command("vset"))
 async def settings_viewer(bot: Client, event: Message):
     c = await check_chat(event, chat='Both')
-    if c is None:
+    if not c:
         return
     await AddUserToDatabase(bot, event)
     # User ID
