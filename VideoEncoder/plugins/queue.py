@@ -3,8 +3,8 @@
 import os
 from urllib.parse import unquote_plus
 
-from hydrogram import Client, filters
-from hydrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from cbgram import Client, filters
+from cbgram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from .. import data
 from ..utils.database.add_user import AddUserToDatabase

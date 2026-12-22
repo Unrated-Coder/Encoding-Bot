@@ -2,7 +2,7 @@
 
 import asyncio
 
-from hydrogram import Client, filters
+from cbgram import Client, filters
 
 from .. import data, video_mimetype
 from ..utils.database.add_user import AddUserToDatabase
@@ -94,6 +94,13 @@ async def media_file_handler(app, message):
 
     if message.document and message.document.mime_type not in video_mimetype:
         return
+
+    try:
+        from .merge import merge_sessions
+        if (message.chat.id, message.from_user.id) in merge_sessions:
+            return
+    except Exception:
+        pass
 
     await message.reply_text(
         card(

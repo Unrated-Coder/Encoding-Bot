@@ -1,7 +1,7 @@
 
 
-from hydrogram import Client, filters
-from hydrogram.types import Message
+from cbgram import Client, filters
+from cbgram.types import Message
 
 from .. import all
 from ..utils.database.access_db import db

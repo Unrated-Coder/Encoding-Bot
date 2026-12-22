@@ -1,4 +1,3 @@
-
 import asyncio
 import functools
 import inspect
@@ -10,13 +9,28 @@ from hashlib import md5
 from pathlib import PurePath
 from typing import Union, BinaryIO, Callable
 
-import hydrogram as hydrogram
-from hydrogram import StopTransmission
-from hydrogram import raw
-from hydrogram.session import Session
-from hydrogram.methods.advanced.save_file import SaveFile
+import cbgram as hydrogram
+from cbgram import StopTransmission
+from cbgram import raw
+from cbgram.errors import FloodWait
+from cbgram.session import Session
+try:
+    from cbgram.methods.advanced.save_file import SaveFile
+except Exception:
+    SaveFile = None
 
 log = logging.getLogger(__name__)
+
+
+def _floodwait_sleep(err, default: float = 5.0) -> float:
+    val = getattr(err, "value", None)
+    if val is None:
+        val = getattr(err, "x", default)
+    try:
+        return max(1.0, float(val))
+    except (TypeError, ValueError):
+        return default
+
 
 async def save_file(
     self: "hydrogram.Client",
@@ -26,56 +40,7 @@ async def save_file(
     progress: Callable = None,
     progress_args: tuple = ()
 ):
-    """Upload a file onto Telegram servers, without actually sending the message to anyone.
-    Useful whenever an InputFile type is required.
-
-    .. note::
-
-        This is a utility method intended to be used **only** when working with raw
-        :obj:`functions <hydrogram.api.functions>` (i.e: a Telegram API method you wish to use which is not
-        available yet in the Client class as an easy-to-use method).
-
-    .. include:: /_includes/usable-by/users-bots.rst
-
-    Parameters:
-        path (``str`` | ``BinaryIO``):
-            The path of the file you want to upload that exists on your local machine or a binary file-like object
-            with its attribute ".name" set for in-memory uploads.
-
-        file_id (``int``, *optional*):
-            In case a file part expired, pass the file_id and the file_part to retry uploading that specific chunk.
-
-        file_part (``int``, *optional*):
-            In case a file part expired, pass the file_id and the file_part to retry uploading that specific chunk.
-
-        progress (``Callable``, *optional*):
-            Pass a callback function to view the file transmission progress.
-            The function must take *(current, total)* as positional arguments (look at Other Parameters below for a
-            detailed description) and will be called back each time a new file chunk has been successfully
-            transmitted.
-
-        progress_args (``tuple``, *optional*):
-            Extra custom arguments for the progress callback function.
-            You can pass anything you need to be available in the progress callback scope; for example, a Message
-            object or a Client instance in order to edit the message with the updated progress status.
-
-    Other Parameters:
-        current (``int``):
-            The amount of bytes transmitted so far.
-
-        total (``int``):
-            The total size of the file.
-
-        *args (``tuple``, *optional*):
-            Extra custom arguments as defined in the ``progress_args`` parameter.
-            You can either keep ``*args`` or add every single extra argument in your function signature.
-
-    Returns:
-        ``InputFile``: On success, the uploaded file is returned in form of an InputFile object.
-
-    Raises:
-        RPCError: In case of a Telegram RPC error.
-    """
+    """Upload a file onto Telegram servers with chunk retries and error propagation."""
     semaphore = getattr(self, "save_file_semaphore", None)
     if semaphore:
         async with semaphore:
@@ -95,64 +60,130 @@ async def _save_file_internal(
     if path is None:
         return None
 
-    async def worker(session):
-        while True:
-            data = await queue.get()
-
-            if data is None:
-                return
-
-            try:
-                await session.invoke(data)
-            except Exception as e:
-                log.exception(e)
-
     part_size = 512 * 1024
+    opened_file = False
 
     if isinstance(path, (str, PurePath)):
         fp = open(path, "rb")
+        opened_file = True
     elif isinstance(path, io.IOBase):
         fp = path
     else:
         raise ValueError("Invalid file. Expected a file path as string or a binary (not text) file pointer")
 
-    file_name = getattr(fp, "name", "file.jpg")
-
-    fp.seek(0, io.SEEK_END)
-    file_size = fp.tell()
-    fp.seek(0)
-
-    if file_size == 0:
-        raise ValueError("File size equals to 0 B")
-
-    is_premium = getattr(self.me, "is_premium", False) if getattr(self, "me", None) else False
-    file_size_limit_mib = 4000 if is_premium else 2000
-
-    if file_size > file_size_limit_mib * 1024 * 1024:
-        raise ValueError(f"Can't upload files bigger than {file_size_limit_mib} MiB")
-
-    file_total_parts = int(math.ceil(file_size / part_size))
-    is_big = file_size > 10 * 1024 * 1024
-
-    max_transmissions = getattr(self, "max_concurrent_transmissions", 4)
-    workers_count = max_transmissions if is_big else 1
-
-    is_missing_part = file_id is not None
-    file_id = file_id or self.rnd_id()
-    md5_sum = md5() if not is_big and not is_missing_part else None
-    session = Session(
-        self, await self.storage.dc_id(), await self.storage.auth_key(),
-        await self.storage.test_mode(), is_media=True
-    )
-    workers = [self.loop.create_task(worker(session)) for _ in range(workers_count)]
-    queue = asyncio.Queue(1)
+    session = None
+    workers = []
+    queue = None
 
     try:
+        file_name = getattr(fp, "name", "file.jpg")
+        if isinstance(file_name, (str, PurePath)):
+            file_name = os.path.basename(str(file_name)) or "file.jpg"
+
+        fp.seek(0, io.SEEK_END)
+        file_size = fp.tell()
+        fp.seek(0)
+
+        if file_size == 0:
+            raise ValueError("File size equals to 0 B")
+
+        is_premium = getattr(self.me, "is_premium", False) if getattr(self, "me", None) else False
+        file_size_limit_mib = 4000 if is_premium else 2000
+
+        if file_size > file_size_limit_mib * 1024 * 1024:
+            raise ValueError(f"Can't upload files bigger than {file_size_limit_mib} MiB")
+
+        file_total_parts = int(math.ceil(file_size / part_size))
+        is_big = file_size > 10 * 1024 * 1024
+
+        max_transmissions = getattr(self, "max_concurrent_transmissions", 4)
+        workers_count = max(1, min(int(max_transmissions or 4), 4)) if is_big else 1
+
+        is_missing_part = file_id is not None
+        file_id = file_id or self.rnd_id()
+        md5_sum = md5() if not is_big and not is_missing_part else None
+
+        session = Session(
+            self, await self.storage.dc_id(), await self.storage.auth_key(),
+            await self.storage.test_mode(), is_media=True
+        )
         await session.start()
+
+        queue = asyncio.Queue(maxsize=max(2, workers_count * 2))
+        worker_errors = []
+        uploaded_bytes = 0
+        progress_lock = asyncio.Lock()
+
+        async def _report_progress(bytes_now):
+            if not progress:
+                return
+            try:
+                func = functools.partial(
+                    progress,
+                    min(bytes_now, file_size),
+                    file_size,
+                    *progress_args
+                )
+                if inspect.iscoroutinefunction(progress):
+                    await func()
+                else:
+                    await self.loop.run_in_executor(self.executor, func)
+            except StopTransmission:
+                raise
+            except Exception as pe:
+                log.debug(f"Upload progress callback error: {pe}")
+
+        async def worker():
+            nonlocal uploaded_bytes
+            while True:
+                item = await queue.get()
+                try:
+                    if item is None:
+                        return
+
+                    if worker_errors:
+                        continue
+
+                    rpc, chunk_len = item
+                    last_err = None
+                    for attempt in range(4):
+                        try:
+                            await session.invoke(rpc)
+                            last_err = None
+                            break
+                        except FloodWait as fw:
+                            wait_s = _floodwait_sleep(fw)
+                            log.warning(f"Upload chunk FloodWait ({wait_s}s), attempt {attempt + 1}/4")
+                            await asyncio.sleep(wait_s)
+                            last_err = fw
+                        except StopTransmission as st:
+                            worker_errors.append(st)
+                            return
+                        except Exception as e:
+                            last_err = e
+                            log.warning(f"Upload chunk failed (attempt {attempt + 1}/4): {e}")
+                            await asyncio.sleep(min(2 ** attempt, 8))
+
+                    if last_err is not None:
+                        worker_errors.append(last_err)
+                        log.error(f"Upload chunk permanently failed after retries: {last_err}")
+                        continue
+
+                    async with progress_lock:
+                        uploaded_bytes += chunk_len
+                        current_bytes = uploaded_bytes
+                    await _report_progress(current_bytes)
+                finally:
+                    queue.task_done()
+
+        workers = [self.loop.create_task(worker()) for _ in range(workers_count)]
 
         fp.seek(part_size * file_part)
 
         while True:
+            if worker_errors:
+                raise worker_errors[0]
+
             chunk = fp.read(part_size)
 
             if not chunk:
@@ -174,39 +205,30 @@ async def _save_file_internal(
                     bytes=chunk
                 )
 
-            await queue.put(rpc)
+            await queue.put((rpc, len(chunk)))
 
             if is_missing_part:
-                return
+                break
 
             if not is_big and not is_missing_part:
                 md5_sum.update(chunk)
 
             file_part += 1
 
-            if progress:
-                func = functools.partial(
-                    progress,
-                    min(file_part * part_size, file_size),
-                    file_size,
-                    *progress_args
-                )
+        # Wait for all queued chunks to finish uploading
+        await queue.join()
 
-                if inspect.iscoroutinefunction(progress):
-                    await func()
-                else:
-                    await self.loop.run_in_executor(self.executor, func)
-    except StopTransmission:
-        raise
-    except Exception as e:
-        log.exception(e)
-    else:
+        if worker_errors:
+            raise worker_errors[0]
+
+        if is_missing_part:
+            return None
+
         if is_big:
             return raw.types.InputFileBig(
                 id=file_id,
                 parts=file_total_parts,
                 name=file_name,
-
             )
         else:
             return raw.types.InputFile(
@@ -215,22 +237,36 @@ async def _save_file_internal(
                 name=file_name,
                 md5_checksum=md5_sum
             )
+    except StopTransmission:
+        raise
     finally:
-        for _ in workers:
-            await queue.put(None)
+        if queue is not None and workers:
+            for _ in workers:
+                await queue.put(None)
+            await asyncio.gather(*workers, return_exceptions=True)
 
-        await asyncio.gather(*workers)
+        if session is not None:
+            try:
+                await session.stop()
+            except Exception:
+                pass
 
-        await session.stop()
+        if opened_file:
+            try:
+                fp.close()
+            except Exception:
+                pass
 
-        if isinstance(path, (str, PurePath)):
-            fp.close()
 
-# Apply the patch to SaveFile class
-SaveFile.save_file = save_file
+# Only override save_file with the Python retry patch when cbgram+cbcrypto Rust engine isn't active
+try:
+    from .fast_transfer import HAS_CBGRAM as _HAS_CBGRAM, HAS_CBCRYPTO as _HAS_CBCRYPTO
+except Exception:
+    _HAS_CBGRAM, _HAS_CBCRYPTO = False, False
 
-# Apply the patch to Client class directly to be sure
-hydrogram.Client.save_file = save_file
+if SaveFile is not None and not (_HAS_CBGRAM and _HAS_CBCRYPTO):
+    SaveFile.save_file = save_file
+    hydrogram.Client.save_file = save_file
 
 # ==========================================================
 # 🌟 MONKEYPATCH START (Buttons Color Support Enable Karein)
@@ -239,9 +275,11 @@ hydrogram.Client.save_file = save_file
 _original_btn_init = hydrogram.types.InlineKeyboardButton.__init__
 _original_btn_write = hydrogram.types.InlineKeyboardButton.write
 
+
 def patched_btn_init(self, text: str, callback_data: str = None, url: str = None, style: str = None, **kwargs):
     _original_btn_init(self, text=text, callback_data=callback_data, url=url, **kwargs)
     self.style = style
+
 
 async def patched_btn_write(self, client=None):
     raw_button = await _original_btn_write(self, client)
@@ -266,6 +304,7 @@ async def patched_btn_write(self, client=None):
                 raw_button.flags |= (1 << 10)
 
     return raw_button
+
 
 hydrogram.types.InlineKeyboardButton.__init__ = patched_btn_init
 hydrogram.types.InlineKeyboardButton.write = patched_btn_write

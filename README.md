@@ -2,14 +2,15 @@
  <img src="https://i.pinimg.com/originals/da/fd/8f/dafd8f2f12e57d5af744cb83cc249317.png" alt="VideoEncoder Engine Banner" width="100%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
 
   # ⚡ VideoEncoder Pro
-  ### Next-Gen Unified Media Processing & Transcoding Engine
+  ### Next-Gen Unified Media Processing, Merge & Transcoding Engine
   <p align="center">
-    <b>An enterprise-grade, asynchronous video transformation suite engineered for Telegram.</b><br>
-    <i>Fuses transcode filters, dynamic track routing, metadata injection, and cover embedding into a single deterministic FFmpeg pass.</i>
+    <b>A high-throughput, asynchronous video encoding, merging, and stream-editing suite for Telegram.</b><br>
+    <i>Powered by <b>cbgram + cbcrypto (Rust MTProto core)</b> with automatic 1920×1080 FHD Covers, Merge Studio, and lossless track removal.</i>
   </p>
 
   <p align="center">
     <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"></a>
+    <a href="https://cbgram.pages.dev/"><img src="https://img.shields.io/badge/cbgram-3.1.9%20%2B%20cbcrypto%200.6.1-FF6B00?style=for-the-badge&logo=rust&logoColor=white" alt="cbgram"></a>
     <a href="https://ffmpeg.org/"><img src="https://img.shields.io/badge/FFmpeg-Single--Pass-007808?style=for-the-badge&logo=ffmpeg&logoColor=white" alt="FFmpeg"></a>
     <a href="https://www.mongodb.com/"><img src="https://img.shields.io/badge/MongoDB-Motor%20Async-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB"></a>
     <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-Orchestrated-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"></a>
@@ -27,27 +28,25 @@
 
 ## 📊 Pipeline Architecture
 
-All multi-stage encoding tasks are merged into a synchronized, non-blocking single execution pass:
+All encoding, merging, and lossless track-editing jobs run through a resilient, per-task isolated async pipeline:
 
 ```mermaid
 flowchart LR
     subgraph Ingest ["📥 INGESTION"]
-        A["Telegram Media / URL"] --> B["Async Task Buffer"]
+        A["Telegram Media / URL / Torrent"] --> B["cbgram + cbcrypto Rust DL"]
     end
 
-    subgraph CoreEngine ["⚡ SINGLE-PASS PIPELINE"]
-        B --> C{"Pre-Flight Setup"}
-        C --> D["Monolithic FFmpeg Engine"]
-        D --> E["Transcode x264/x265 & Scaling"]
-        D --> F["Audio Matrix & Resampling"]
-        D --> G["Header Metadata Stripping"]
-        D --> H["Cover Frame Embedding"]
+    subgraph CoreEngine ["⚡ PROCESSING ENGINE"]
+        B --> C["Per-Task Isolated Dir"]
+        C --> D["Encode (Single-Pass FFmpeg)"]
+        C --> E["Merge Studio (/merge, /add)"]
+        C --> F["Lossless Track Editor (/streams)"]
     end
 
     subgraph Output ["🚀 DELIVERY"]
-        E & F & G & H --> I["Streamed Final File"]
-        I --> J[("MongoDB Motor State")]
-        I --> K["Telegram Fast Dispatch"]
+        D & E & F --> G["Auto 1920×1080 FHD Cover"]
+        G --> H[("MongoDB Motor State")]
+        G --> I["cbgram + cbcrypto Fast UL"]
     end
 ```
 
@@ -57,37 +56,48 @@ flowchart LR
 
 | Operational Parameter | Standard Transcode Bots | ⚡ VideoEncoder Pro |
 | :--- | :--- | :--- |
-| **FFmpeg Passes** | 3 to 4 sequential passes | **Single Deterministic Pass** |
-| **Disk I/O Overhead** | High (Writes redundant temp files) | **Near Zero (Direct pipe streaming)** |
-| **CPU Frame Re-indexing** | Redundant muxing stages | **Strictly Optimized execution** |
-| **Stream Management** | Hardcoded static selectors | **Dynamic Audio & Subtitle Track Router** |
-| **Processing Speed** | Standard baseline | **Up to 60% Faster Delivery** |
+| **MTProto Engine** | Pyrogram / Hydrogram + TgCrypto | **cbgram==3.1.9 + cbcrypto==0.6.1 (Rust Core)** |
+| **Transfer Throughput** | Baseline Python MTProto | **20–40 MB/s Avg UL · Near 50 MB/s DL** |
+| **FFmpeg Passes** | 3 to 4 sequential passes | **Single Deterministic Pass / `-c copy` Remux** |
+| **Reliability & Retries** | Fails on FloodWait / stale refs | **Auto-retry, FileRef refresh & SW decode fallback** |
+| **Stream Management** | Hardcoded static selectors | **Interactive Merge Studio & Track Removal** |
+| **Media Artwork** | Tiny 320px thumbnail only | **Auto 1920×1080 FHD Cover (from `/setthumb`)** |
 
 ---
 
 ## 🌟 Core Feature Matrix
 
-### 🎛️ Interactive Pipeline Terminal
-* **Pre-Flight Configuration:** Adjust CRF, target resolutions, audio codecs, and stream mappings before starting execution.
-* **Stream Matrix Control:** Strip unwanted tracks or re-order preferred audio/subtitle streams via inline buttons.
-* **Real-time Concurrency:** Fully asynchronous state dispatch powered by Pyrofork and Asyncio.
+### 🚀 Ultra-Fast `cbgram` × `cbcrypto` Transfer Engine
+* **Compiled Rust Core:** Uses `cbgram==3.1.9` paired with `cbcrypto==0.6.1` for AES-IGE/AES-CTR encryption (AES-NI / VAES), packed MTProto I/O, pacing, reconnects, and high-speed file transfers.
+* **Resilient Download & Upload:** Unique per-task download directories (`task_<msg_id>`), automatic `FloodWait` handling (`e.value` / `e.x`), `FileReferenceExpired` / `FileReferenceInvalid` message refreshes, chunk upload retries, and 0-byte output validation.
+* **Zero-Config Startup Audit:** Automatically logs the active transfer engine and verifies all required (`ffmpeg`, `ffprobe`) and optional (`mkvextract`, `mkvmerge`, `mediainfo`, `aria2c`, `7z`, `unzip`, `fc-cache`) tools on boot.
 
-### 🎞️ Precision Transcoding
-* **Modern Codecs:** Full support for industry-standard **H.264 (AVC)** and bandwidth-efficient **H.265 (HEVC)**.
-* **Granular Quality Dial:** Comprehensive CRF control (`14` – `32`) coupled with tuning presets (`ultrafast` to `slow`).
-* **Adaptive Scaling Profiles:** Scale down smoothly to `1080p`, `720p`, `576p`, `480p`, or retain original source scale.
+### 🖼️ Automatic 1920×1080 FHD Cover
+* **No Separate Cover Commands:** Your existing saved thumbnail (`/setthumb`) is automatically upscaled/cropped to a crisp **1920×1080 FHD Cover** (`lanczos`, high quality) when uploading videos—giving every file a clean, cinematic Telegram cover look.
+* **Smart Fallback & Toggle:** Enabled by default (`fhd_cover=True`). Toggle it ON/OFF anytime directly inside **`/viewthumb`** or **Extra Settings** (`/settings`). If no thumbnail is saved, the bot extracts a sharp FHD frame from the video itself.
+* **Compatibility Safe:** Passes Telegram's native `video_cover` / `cover` parameter alongside a ≤320px fallback thumbnail, automatically retrying without cover metadata if a client rejects it.
 
-### ✏️ Dynamic Tokenized Renamer
-* **Tag Interpolation Engine:** Format automated output naming schemes via flexible placeholders:
-  ```text
-  {filename} · {resolution} · {codec} · {quality} · {ext}
-  ```
-* **Filesystem Normalization:** Built-in sanitization blocks illegal characters across POSIX, NTFS, and APFS filesystems.
+### 🔀 Interactive Merge Studio (`/merge` & `/add`)
+* **All Merge Modes:** Combine media right from Telegram with inline controls:
+  * **Video + Video:** Fast concat merge (stream copy with automatic re-encode fallback when needed).
+  * **Video + Multi-Audio:** Add multiple custom audio tracks into a single video with optional keep/replace original audio.
+  * **Video + Custom Subtitles:** Mux softsubs or burn-in hardsubs directly into the output.
+  * **All-in-One Combo:** Merge video, multiple audio tracks, and custom subtitles in one workflow.
+* **Container Control:** Switch seamlessly between **`MKV`** and **`MP4`** (`+faststart`, `mov_text` subtitle conversion, and automatic skipping of incompatible bitmap subtitles like PGS/VOBSUB).
 
-### 🎨 Metadata & Artwork Engine
-* **Source Sanitization:** Strip original telemetry and unwanted metadata tags using `-map_metadata -1`.
-* **Container Tag Stamping:** Inject custom Title, Author, Year, and Copyright tags directly into stream headers.
-* **Visual Attachment Modes:** Switch between persistent MongoDB-stored covers, extracted source frames, or zero artwork.
+### ✂️ Lossless Selective Track Removal (`/streams`)
+* **Remove Unwanted Tracks:** Reply to any video or document with `/streams` (aliases: `/rmstream`, `/rmaudio`, `/rmsub`) to inspect all embedded audio and subtitle streams.
+* **Interactive Toggle UI:** Tap any track to toggle keep (`✅`) or remove (`❌`)—plus quick **Keep All / Remove All** buttons for audio and subtitles.
+* **Zero Quality Loss:** Remuxes with `-c:v copy -c:a copy` (and `-c:s copy` for MKV / `mov_text` for MP4) in seconds, preserving chapters and metadata.
+
+### 🎞️ Precision Transcoding & Full Toolset
+* **Modern Codecs & Quality:** Full **H.264 (AVC)** and **H.265 (HEVC, 10-bit `main10`)** support with CRF control (`14` – `32`), tuning presets, and resolution presets (`360p`, `480p`, `540p`, `576p`, `720p`, `1080p`).
+* **Full Bundled Docker Toolchain:** Pre-installs `ffmpeg`, `mkvtoolnix`, `mediainfo`, `aria2`, `p7zip-full`, `unzip`, `tar`, `gzip`, `bzip2`, `xz-utils`, `fontconfig`, and `fonts-dejavu-core`.
+* **Automatic Software Fallback:** If hardware-accelerated decode (`-hwaccel auto`) fails on a problematic input, the bot automatically retries using software decode.
+
+### ✏️ Dynamic Tokenized Renamer & Metadata Engine
+* **Tag Interpolation:** Format automated output names using `{filename} · {resolution} · {codec} · {quality} · {ext}` with full cross-platform filename sanitization.
+* **Metadata Stamping:** Strip unwanted source metadata and inject custom Title, Author, Year, and stream tags directly into the container headers.
 
 ---
 
@@ -95,15 +105,25 @@ flowchart LR
 
 | Command | Arguments | Operational Scope |
 | :--- | :--- | :--- |
-| `/start` | — | Check bot online heartbeat |
-| `/help` | — | Open interactive user manual |
-| `/dl` | *(Reply / File)* | Queue Telegram media into pipeline |
-| `/ddl` | `[Direct URL]` | Ingest remote HTTP(S) video stream |
-| `/settings` | — | Configure persistent user preferences |
-| `/status` | — | Inspect host metrics, RAM load & queue state |
-| `/setthumb` | *(Reply / Photo)* | Save persistent custom thumbnail |
-| `/viewthumb` | — | View active thumbnail profile (`/thumb`) |
-| `/delthumb` | — | Delete thumbnail record from database |
+| `/start` | — | Check bot online status |
+| `/help` | — | Open interactive help menu |
+| `/status` | — | View server stats, RAM load & active tasks |
+| `/fetch` | `[url] \| [filename]` | Download & encode direct URL, magnet, or torrent |
+| `/batch` | — | Batch encode multiple links |
+| `/queue` | — | View current task queue |
+| `/clear` | — | Clear processing queue *(Admin)* |
+| `/360p` – `/1080p` | `[-crf23]` | Reply to media to encode directly (`360p`, `480p`, `540p`, `576p`, `720p`, `1080p`) |
+| `/settings` | — | Manage encoding, rename & FHD Cover settings |
+| `/af` | — | Audio stream & language selector |
+| `/merge` | *(Reply / Interactive)* | Open Merge Studio (video+video, multi-audio, subs, combo) |
+| `/add` | *(Reply / File)* | Add file to active merge queue |
+| `/streams` | *(Reply / Video)* | Remove/keep specific audio & subtitle tracks (`/rmstream`, `/rmaudio`, `/rmsub`) |
+| `/setthumb` | *(Reply / Photo)* | Save thumbnail (auto-rendered as **1920×1080 FHD Cover**) |
+| `/viewthumb` | — | View saved thumbnail & toggle FHD Cover ON/OFF (`/thumb`) |
+| `/delthumb` | — | Delete saved thumbnail from database |
+| `/clean` | — | Clear temporary junk files *(Admin)* |
+| `/update` | — | Pull latest bot updates *(Admin)* |
+| `/restart` | — | Reboot the bot engine *(Admin)* |
 
 ---
 
@@ -120,7 +140,7 @@ BOT_TOKEN=123456789:ABCdefGHIjklMNOpqr   # Obtained via @BotFather
 # ── Permissions & Logging ───────────────────────────────────
 OWNER_ID=123456789                       # Master Administrator ID
 SUDO_USERS=987654321 1122334455          # Space-separated Administrator IDs
-LOG_CHANNEL=-1007273593616               # File storage/log channel ID (change here when updating the channel)
+LOG_CHANNEL=-1007273593616               # File storage/log channel ID
 
 # ── Storage & Directories ───────────────────────────────────
 MONGO_URI=mongodb://localhost:27017/VideoEncoder
@@ -132,7 +152,7 @@ ENCODE_DIR=encode
 
 ## 🐳 Docker Deployment *(Recommended)*
 
-Production-ready orchestration for 24/7 uptime:
+Production-ready container includes all encoding, muxing, extraction, and font tools pre-installed:
 
 ```bash
 # 1. Clone repository
@@ -154,9 +174,12 @@ docker compose logs -f bot
 
 ## 💻 Bare-Metal Setup
 
-Ensure **Python 3.10+** and a recent release of **FFmpeg** are installed on your host system.
+Ensure **Python 3.10+**, **FFmpeg**, and optional tools (`mkvtoolnix`, `mediainfo`, `aria2`, `p7zip-full`) are installed on your host system.
 
 ```bash
+# Install pinned dependencies (includes cbgram + cbcrypto Rust engine)
+pip install -r requirements.txt
+
 # Package execution
 python3 -m VideoEncoder
 
@@ -171,18 +194,3 @@ python3 main.py
   <sub>Crafted with engineering discipline by <a href="https://t.me/Og_Luffytaro">Luffytaro</a> · Channel: <a href="https://t.me/Unrated_Coder">Unrated Coder</a></sub>
 
 </div>
-
-<br>
-
-<!-- Architectural Lineage Footnote (Discreetly at the very bottom) -->
-<details>
-  <summary><small><b>Footnote: Origin & Architectural Lineage</b></small></summary>
-  <br>
-  <blockquote>
-    <p>
-      <small>
-        <b>Engineering Notice:</b> During the earliest design phases of this project, overcoming high-throughput asynchronous process I/O bottlenecks was a significant hurdle for our team. To bootstrap our development, we initially relied on structural inspiration from <a href="https://github.com/abhinai2244/Encoding-Bot.git">abhinai2244's base repository</a>.<br><br>
-      </small>
-    </p>
-  </blockquote>
-</details>

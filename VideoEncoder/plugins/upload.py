@@ -4,8 +4,8 @@ import html
 import os
 import time
 
-from hydrogram import Client, filters
-from hydrogram.errors.exceptions.bad_request_400 import MessageIdInvalid
+from cbgram import Client, filters
+from cbgram.errors.exceptions.bad_request_400 import MessageIdInvalid
 
 from .. import download_dir, sudo_users
 from ..utils.encoding import get_duration, get_thumbnail, get_width_height

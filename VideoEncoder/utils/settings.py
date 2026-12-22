@@ -2,8 +2,8 @@
 
 import asyncio
 
-from hydrogram.errors import FloodWait, MessageNotModified
-from hydrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
+from cbgram.errors import FloodWait, MessageNotModified
+from cbgram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 from .. import LOGGER
 from .database.access_db import db
@@ -28,7 +28,7 @@ async def OpenSettings(event: Message, user_id: int):
             )
         )
     except FloodWait as e:
-        await asyncio.sleep(e.x)
+        await asyncio.sleep(getattr(e, 'value', getattr(e, 'x', 5)))
         await OpenSettings(event, user_id)
     except MessageNotModified:
         pass
@@ -159,7 +159,7 @@ async def VideoSettings(event: Message, user_id: int):
             )
         )
     except FloodWait as e:
-        await asyncio.sleep(e.x)
+        await asyncio.sleep(getattr(e, 'value', getattr(e, 'x', 5)))
         await VideoSettings(event, user_id)
     except MessageNotModified:
         pass
@@ -249,7 +249,7 @@ async def AudioSettings(event: Message, user_id: int):
             )
         )
     except FloodWait as e:
-        await asyncio.sleep(e.x)
+        await asyncio.sleep(getattr(e, 'value', getattr(e, 'x', 5)))
         await AudioSettings(event, user_id)
     except MessageNotModified:
         pass
@@ -279,15 +279,16 @@ async def ExtraSettings(event: Message, user_id: int):
                      StyledButton(f"ᴡᴀᴛᴇʀᴍᴀʀᴋ {'☑️' if ((await db.get_watermark(user_id)) is True) else ''}", callback_data="triggerVideo", style="success")],
                     [StyledButton(f"ᴍᴏᴛɪᴏɴ {'☑️' if ((await db.get_motion_watermark(user_id)) is True) else ''}", callback_data="triggerMotion", style="success"),
                      StyledButton(f"ᴏᴘᴀᴄɪᴛʏ: {await db.get_motion_opacity(user_id)}%", callback_data="triggerOpacity", style="primary")],
-                    [StyledButton("ᴛʜᴜᴍʙɴᴀɪʟ ᴏᴘᴛɪᴏɴꜱ", callback_data="Watermark", style="primary")],
-                    [StyledButton(f"ᴛʜᴜᴍʙ ᴍᴏᴅᴇ: {thumb_mode.upper()}", callback_data="triggerThumbMode", style="primary")],
+                    [StyledButton("ᴛʜᴜᴍʙɴᴀɪʟ & ᴄᴏᴠᴇʀ ᴏᴘᴛɪᴏɴꜱ", callback_data="Watermark", style="primary")],
+                    [StyledButton(f"ᴛʜᴜᴍʙ ᴍᴏᴅᴇ: {thumb_mode.upper()}", callback_data="triggerThumbMode", style="primary"),
+                     StyledButton(f"ꜰʜᴅ ᴄᴏᴠᴇʀ {'☑️' if ((await db.get_fhd_cover(user_id)) is True) else ''}", callback_data="triggerFhdCover", style="success")],
                     [StyledButton("ʙᴀᴄᴋ ᴛᴏ ᴍᴇɴᴜ", callback_data="OpenSettings", style="danger")]
                 ]
             )
         )
 
     except FloodWait as e:
-        await asyncio.sleep(e.x)
+        await asyncio.sleep(getattr(e, 'value', getattr(e, 'x', 5)))
         await ExtraSettings(event, user_id)
     except MessageNotModified:
         pass
@@ -341,7 +342,7 @@ async def RenameMetadataSettings(event: Message, user_id: int):
         ]
         await event.edit(text, reply_markup=InlineKeyboardMarkup(buttons))
     except FloodWait as e:
-        await asyncio.sleep(e.x)
+        await asyncio.sleep(getattr(e, 'value', getattr(e, 'x', 5)))
         await RenameMetadataSettings(event, user_id)
     except MessageNotModified:
         pass

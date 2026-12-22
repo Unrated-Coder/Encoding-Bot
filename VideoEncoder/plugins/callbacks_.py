@@ -5,8 +5,8 @@ import json
 import os
 import re
 
-from hydrogram import Client, ContinuePropagation
-from hydrogram.types import CallbackQuery
+from cbgram import Client, ContinuePropagation
+from cbgram.types import CallbackQuery
 
 from .. import app, download_dir, log, owner, sudo_users, LOGGER
 from ..plugins.queue import queue_answer
@@ -14,7 +14,7 @@ from ..utils.database.access_db import db
 from ..utils.settings import (AudioSettings, ExtraSettings, OpenSettings,
                               VideoSettings, RenameMetadataSettings)
 from ..plugins.panel import active_prompts, StyledButton
-from hydrogram.types import InlineKeyboardMarkup
+from cbgram.types import InlineKeyboardMarkup
 from .start import showw_status, build_start_text, build_help_text, build_about_text
 from ..utils.ui import card, sc, title_only
 from ..video_utils.audio_selector import sessions
@@ -172,9 +172,15 @@ async def callback_handlers(bot: Client, cb: CallbackQuery):
         # Thumb Mode
         elif cb.data == "triggerThumbMode":
             curr = await db.get_thumb_mode(cb.from_user.id)
-            modes = ['custom', 'frame', 'default', 'none']
+            modes = ['custom', 'cover', 'frame', 'default', 'none']
             idx = (modes.index(curr) + 1) % len(modes) if curr in modes else 0
             await db.set_thumb_mode(cb.from_user.id, thumb_mode=modes[idx])
+            await ExtraSettings(cb.message, user_id=cb.from_user.id)
+
+        # FHD Cover Toggle
+        elif cb.data == "triggerFhdCover":
+            curr = bool(await db.get_fhd_cover(cb.from_user.id))
+            await db.set_fhd_cover(cb.from_user.id, not curr)
             await ExtraSettings(cb.message, user_id=cb.from_user.id)
 
         # Subtitles
@@ -424,7 +430,7 @@ async def callback_handlers(bot: Client, cb: CallbackQuery):
         # Cancel
 
         elif cb.data == "cancel":
-            status = download_dir + "status.json"
+            status = os.path.join(download_dir, "status.json")
             try:
                 with open(status, 'r+') as f:
                     statusMsg = json.load(f)
@@ -439,7 +445,9 @@ async def callback_handlers(bot: Client, cb: CallbackQuery):
                     statusMsg['running'] = False
                     f.seek(0)
                     json.dump(statusMsg, f, indent=2)
-                    os.remove('VideoEncoder/utils/extras/downloads/process.txt')
+                    proc_txt = os.path.join(download_dir, 'process.txt')
+                    if os.path.exists(proc_txt):
+                        os.remove(proc_txt)
                     try:
                         await cb.message.edit_text(card("process cancelled", rows=[("status", "encoding stopped")], icon="🚦"))
                         chat_id = log

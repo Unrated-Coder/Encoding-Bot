@@ -10,7 +10,7 @@ import time
 
 from hachoir.metadata import extractMetadata
 from hachoir.parser import createParser
-from hydrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from cbgram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from .. import LOGGER, download_dir, encode_dir
 from .database.access_db import db
@@ -90,7 +90,7 @@ async def extract_subs(filepath, msg, user_id):
     check = get_codec(filepath, channel='s:0')
     if check == []:
         return None
-    elif check == 'pgs':
+    elif any('pgs' in str(c).lower() for c in check):
         return None
     else:
         output = os.path.join(encode_dir, str(msg.id) + '.ass')
@@ -138,7 +138,9 @@ async def encode(filepath, message, msg, audio_map=None):
     output_filepath = output_filepathh
     subtitles_path = os.path.join(encode_dir, str(msg.id) + '.ass')
 
-    progress = os.path.join(download_dir, "process.txt")
+    os.makedirs(download_dir, exist_ok=True)
+    os.makedirs(encode_dir, exist_ok=True)
+    progress = os.path.join(download_dir, f"process_{msg.id}.txt")
     with open(progress, 'w') as f:
         pass
 
@@ -243,7 +245,8 @@ async def encode(filepath, message, msg, audio_map=None):
     # Some Optional Things
     x265 = await db.get_hevc(message.from_user.id)
     if x265:
-        video_opts = f'-profile:v main  -map 0:v? -map_chapters 0 -map_metadata 0'
+        x265_profile = 'main10' if b else 'main'
+        video_opts = f'-profile:v {x265_profile}  -map 0:v? -map_chapters 0 -map_metadata 0'
     else:
         video_opts = f'{cabac} {reframe} -profile:v main  -map 0:v? -map_chapters 0 -map_metadata 0'
 
@@ -456,7 +459,7 @@ Dialogue: 0,0:00:00.00,9:59:59.99,MotionStyle,,0,0,0,Banner;10;0;50,{motion_text
     drain_task = asyncio.create_task(_read_stderr(proc, stderr_lines))
 
     # Progress Bar
-    await handle_progress(proc, msg, message, filepath)
+    await handle_progress(proc, msg, message, filepath, progress_file=progress)
     await proc.wait()
     await drain_task
 
@@ -571,29 +574,31 @@ async def media_info(saved_file_path):
     return total_seconds, bitrate
 
 
-async def handle_progress(proc, msg, message, filepath):
+async def handle_progress(proc, msg, message, filepath, progress_file=None):
     name = os.path.basename(filepath)
     # Progress Bar
     COMPRESSION_START_TIME = time.time()
     LOGGER.info("ffmpeg_process: "+str(proc.pid))
-    status = download_dir + "status.json"
+    os.makedirs(download_dir, exist_ok=True)
+    status = os.path.join(download_dir, "status.json")
+    progress_path = progress_file or os.path.join(download_dir, f"process_{msg.id}.txt")
+    total_time, _ = await media_info(filepath)
+    if not total_time or total_time <= 0:
+        total_time = get_duration(filepath) or 1
+
     with open(status, 'w') as f:
         statusMsg = {
             'running': True,
+            'pid': proc.pid,
             'message': msg.id,
             'user': message.from_user.id
         }
         json.dump(statusMsg, f, indent=2)
-    with open(status, 'r+') as f:
-        statusMsg = json.load(f)
-        statusMsg['pid'] = proc.pid
-        statusMsg['message'] = msg.id
-        statusMsg['user'] = message.from_user.id
-        f.seek(0)
-        json.dump(statusMsg, f, indent=2)
     while proc.returncode == None:
         await asyncio.sleep(5)
-        with open(download_dir + 'process.txt', 'r+') as file:
+        if not os.path.isfile(progress_path):
+            continue
+        with open(progress_path, 'r', errors='ignore') as file:
             text = file.read()
             frame = re.findall(r"frame=(\d+)", text)
             time_in_us = re.findall(r"out_time_ms=(\d+)", text)
@@ -606,7 +611,7 @@ async def handle_progress(proc, msg, message, filepath):
             if len(speed):
                 speed = speed[-1]
             else:
-                speed = 1
+                speed = "1"
             if len(time_in_us):
                 time_in_us = time_in_us[-1]
             else:
@@ -618,12 +623,15 @@ async def handle_progress(proc, msg, message, filepath):
             elapsed_str = TimeFormatter(
                 (time.time() - COMPRESSION_START_TIME)) or "0s"
             elapsed_time = int(time_in_us)/1000000
-            total_time, bitrate = await media_info(filepath)
-            difference = math.floor((total_time - elapsed_time) / float(speed))
+            try:
+                speed_f = max(float(speed), 0.01)
+            except (TypeError, ValueError):
+                speed_f = 1.0
+            difference = math.floor((total_time - elapsed_time) / speed_f)
             ETA = "-"
             if difference > 0:
                 ETA = TimeFormatter(difference)
-            percentage = math.floor(elapsed_time * 100 / total_time)
+            percentage = min(100, max(0, math.floor(elapsed_time * 100 / total_time)))
             stats = card(
                 "encoding video",
                 rows=[

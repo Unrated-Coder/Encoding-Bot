@@ -1,4 +1,4 @@
-from hydrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from cbgram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from .ui import sc
 

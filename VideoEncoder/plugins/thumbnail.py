@@ -1,32 +1,52 @@
 import logging
-from hydrogram import Client, filters
-from hydrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
+from cbgram import Client, filters
+from cbgram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 from ..utils.database.access_db import db
 from ..utils.helper import StyledButton
 from ..utils.ui import card, sc, title_only
 
 LOGGER = logging.getLogger(__name__)
 
+
 @Client.on_message(filters.command(["thumb", "viewthumb"]))
 async def view_thumb_command(client, message):
     try:
         user_id = message.from_user.id
         thumbnail = await db.get_thumbnail(user_id)
+        fhd_enabled = bool(await db.get_fhd_cover(user_id))
         buttons = [
             [
                 StyledButton("ꜱᴇᴛ ᴛʜᴜᴍʙɴᴀɪʟ", callback_data="set_thumb", style="success"),
                 StyledButton("ᴅᴇʟᴇᴛᴇ ᴛʜᴜᴍʙɴᴀɪʟ", callback_data="del_thumb", style="danger")
+            ],
+            [
+                StyledButton(
+                    "ꜰʜᴅ ᴄᴏᴠᴇʀ: ᴏɴ ✅" if fhd_enabled else "ꜰʜᴅ ᴄᴏᴠᴇʀ: ᴏꜰꜰ",
+                    callback_data="toggle_fhd_cover",
+                    style="primary"
+                )
             ]
         ]
         if thumbnail:
             await message.reply_photo(
                 photo=thumbnail,
-                caption=title_only("your current custom thumbnail", "🖼"),
+                caption=card(
+                    "your custom thumbnail",
+                    rows=[("fhd cover", "ON (1920x1080)" if fhd_enabled else "OFF")],
+                    icon="🖼"
+                ),
                 reply_markup=InlineKeyboardMarkup(buttons)
             )
         else:
             await message.reply_text(
-                card("no custom thumbnail set", rows=[("how to", "send an image, or reply to one with /setthumb")], icon="❌"),
+                card(
+                    "no custom thumbnail set",
+                    rows=[
+                        ("how to", "send an image, or reply to one with /setthumb"),
+                        ("fhd cover", "ON (1920x1080)" if fhd_enabled else "OFF"),
+                    ],
+                    icon="❌"
+                ),
                 reply_markup=InlineKeyboardMarkup(buttons)
             )
     except Exception as e:
@@ -38,7 +58,6 @@ async def view_thumb_command(client, message):
 async def set_thumb_command(client, message):
     try:
         user_id = message.from_user.id
-        # Case 1: Reply to a photo or photo in current message
         photo = None
         if message.photo:
             photo = message.photo
@@ -47,7 +66,7 @@ async def set_thumb_command(client, message):
 
         if photo:
             await db.set_thumbnail(user_id, photo.file_id)
-            await message.reply_text(title_only("yosh!! custom thumbnail saved successfully", "✅"))
+            await message.reply_text(title_only("yosh!! custom thumbnail saved (auto fhd cover ready)", "✅"))
         else:
             await message.reply_text(card("custom thumbnail", rows=[("how to", "reply to a photo with /setthumb")], icon="🖼"))
     except Exception as e:
@@ -70,11 +89,11 @@ async def del_thumb_command(client, message):
         await message.reply_text(card("something went wrong", rows=[("error", e)], icon="❌"))
 
 
-@Client.on_callback_query(filters.regex("^(set_thumb|del_thumb)$"))
+@Client.on_callback_query(filters.regex("^(set_thumb|del_thumb|toggle_fhd_cover)$"))
 async def thumb_cb_handler(client, query: CallbackQuery):
     data = query.data
     user_id = query.from_user.id
-    
+
     try:
         if data == "set_thumb":
             await query.answer(sc("please send an image now"), show_alert=False)
@@ -98,6 +117,28 @@ async def thumb_cb_handler(client, query: CallbackQuery):
                     await client.send_message(chat_id=user_id, text=msg_text)
                 except Exception:
                     pass
+        elif data == "toggle_fhd_cover":
+            curr = bool(await db.get_fhd_cover(user_id))
+            new_state = not curr
+            await db.set_fhd_cover(user_id, new_state)
+            await query.answer(sc(f"fhd cover {'enabled' if new_state else 'disabled'}!"), show_alert=True)
+            buttons = [
+                [
+                    StyledButton("ꜱᴇᴛ ᴛʜᴜᴍʙɴᴀɪʟ", callback_data="set_thumb", style="success"),
+                    StyledButton("ᴅᴇʟᴇᴛᴇ ᴛʜᴜᴍʙɴᴀɪʟ", callback_data="del_thumb", style="danger")
+                ],
+                [
+                    StyledButton(
+                        "ꜰʜᴅ ᴄᴏᴠᴇʀ: ᴏɴ ✅" if new_state else "ꜰʜᴅ ᴄᴏᴠᴇʀ: ᴏꜰꜰ",
+                        callback_data="toggle_fhd_cover",
+                        style="primary"
+                    )
+                ]
+            ]
+            try:
+                await query.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(buttons))
+            except Exception:
+                pass
     except Exception as e:
         LOGGER.error(f"Error in thumb_cb_handler for {data}: {e}")
         try:
@@ -111,14 +152,12 @@ async def save_photo_thumb(client, message):
     try:
         user_id = message.from_user.id
         file_id = message.photo.file_id
-        
-        # Check if set via caption or reply prompt
-        if message.caption and message.caption.strip().lower() in ["/thumb", "/setthumb"]:
+        caption = (message.caption or "").strip().lower()
+        replied_text = (message.reply_to_message.text or "") if message.reply_to_message else ""
+
+        if caption in ["/thumb", "/setthumb"] or sc("send me a photo to set as your custom thumbnail") in replied_text:
             await db.set_thumbnail(user_id, file_id)
-            await message.reply_text(title_only("yosh!! custom thumbnail saved successfully", "✅"))
-        elif message.reply_to_message and sc("send me a photo to set as your custom thumbnail") in (message.reply_to_message.text or ""):
-            await db.set_thumbnail(user_id, file_id)
-            await message.reply_text(title_only("yosh!! custom thumbnail saved successfully", "✅"))
+            await message.reply_text(title_only("yosh!! custom thumbnail saved (auto fhd cover ready)", "✅"))
     except Exception as e:
         LOGGER.error(f"Error in save_photo_thumb: {e}")
         await message.reply_text(card("something went wrong", rows=[("error", e)], icon="❌"))

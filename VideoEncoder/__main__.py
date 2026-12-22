@@ -1,16 +1,33 @@
 
+import shutil
 import dns.resolver
-from hydrogram import idle
-from hydrogram.types import BotCommand
+from cbgram import idle
+from cbgram.types import BotCommand
 
-from . import app, log
+from . import LOGGER, app, log
 
 dns.resolver.default_resolver = dns.resolver.Resolver(configure=False)
 dns.resolver.default_resolver.nameservers = [
     '8.8.8.8']  # this is a google public dns
 
 
+def _check_encoding_tools():
+    from .utils.fast_transfer import log_transfer_engine_status
+    log_transfer_engine_status(LOGGER)
+    required_tools = ["ffmpeg", "ffprobe"]
+    optional_tools = ["mkvextract", "mkvmerge", "mediainfo", "aria2c", "7z", "unzip", "fc-cache"]
+    missing_req = [t for t in required_tools if not shutil.which(t)]
+    missing_opt = [t for t in optional_tools if not shutil.which(t)]
+    if missing_req:
+        LOGGER.error(f"Missing REQUIRED encoding tools: {', '.join(missing_req)}")
+    if missing_opt:
+        LOGGER.warning(f"Missing optional encoding tools: {', '.join(missing_opt)}")
+    if not missing_req and not missing_opt:
+        LOGGER.info("All encoding tools detected and ready.")
+
+
 async def main():
+    _check_encoding_tools()
     await app.start()
     try:
         commands = [
@@ -29,6 +46,9 @@ async def main():
     BotCommand("1080p", "⚡ ᴇɴᴄᴏᴅᴇ ᴠɪᴅᴇᴏ ᴅɪʀᴇᴄᴛʟʏ ᴛᴏ 1080p"),
     BotCommand("settings", "⚙️ ᴍᴀɴᴀɢᴇ ᴇɴᴄᴏᴅɪɴɢ & ʀᴇɴᴀᴍᴇ ꜱᴇᴛᴛɪɴɢꜱ"),
     BotCommand("af", "🔊 ᴀᴜᴅɪᴏ ꜱᴛʀᴇᴀᴍ & ʟᴀɴɢᴜᴀɢᴇ ꜱᴇʟᴇᴄᴛᴏʀ"),
+    BotCommand("merge", "🔀 ᴍᴇʀɢᴇ ᴠɪᴅᴇᴏ, ᴍᴜʟᴛɪ-ᴀᴜᴅɪᴏ & ꜱᴜʙᴛɪᴛʟᴇꜱ"),
+    BotCommand("add", "➕ ᴀᴅᴅ ꜰɪʟᴇ ᴛᴏ ᴀᴄᴛɪᴠᴇ ᴍᴇʀɢᴇ ǫᴜᴇᴜᴇ"),
+    BotCommand("streams", "✂️ ʀᴇᴍᴏᴠᴇ / ᴋᴇᴇᴘ ᴀᴜᴅɪᴏ & ꜱᴜʙ ᴛʀᴀᴄᴋꜱ"),
     BotCommand("setthumb", "🖼 ꜱᴇᴛ ᴄᴜꜱᴛᴏᴍ ᴛʜᴜᴍʙɴᴀɪʟ"),
     BotCommand("viewthumb", "👁 ᴠɪᴇᴡ ᴄᴜʀʀᴇɴᴛ ᴄᴜꜱᴛᴏᴍ ᴛʜᴜᴍʙɴᴀɪʟ"),
     BotCommand("delthumb", "🗑 ᴅᴇʟᴇᴛᴇ ᴄᴜꜱᴛᴏᴍ ᴛʜᴜᴍʙɴᴀɪʟ"),

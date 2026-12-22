@@ -11,7 +11,7 @@ from mimetypes import MimeTypes
 
 import requests
 from googleapiclient.http import MediaFileUpload
-from hydrogram.errors.exceptions.bad_request_400 import MessageNotModified
+from cbgram.errors.exceptions.bad_request_400 import MessageNotModified
 
 from .... import app, drive_dir, index, log
 from . import DriveAPI

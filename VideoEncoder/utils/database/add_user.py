@@ -1,7 +1,7 @@
 
 
-from hydrogram import Client
-from hydrogram.types import Message
+from cbgram import Client
+from cbgram.types import Message
 
 from ... import log
 from .access_db import db

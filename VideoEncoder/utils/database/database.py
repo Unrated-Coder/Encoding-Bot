@@ -43,6 +43,7 @@ class Database:
             crf=22,
             resize=False,
             thumbnail=None,
+            fhd_cover=True,
             thumb_mode='custom',
             rename_template='{filename}',
             metadata_title='',
@@ -350,7 +351,22 @@ class Database:
         user = await self._get_user(id)
         return user.get('thumbnail', None)
 
-    # Thumbnail Mode ('custom', 'frame', 'default', 'none')
+    # FHD Video Cover
+    async def set_cover(self, id, cover):
+        await self._update_user_field(id, 'cover', cover)
+
+    async def get_cover(self, id):
+        user = await self._get_user(id)
+        return user.get('cover', None)
+
+    async def set_fhd_cover(self, id, fhd_cover):
+        await self._update_user_field(id, 'fhd_cover', bool(fhd_cover))
+
+    async def get_fhd_cover(self, id):
+        user = await self._get_user(id)
+        return user.get('fhd_cover', True)
+
+    # Thumbnail Mode ('custom', 'cover', 'frame', 'default', 'none')
     async def set_thumb_mode(self, id, thumb_mode):
         await self._update_user_field(id, 'thumb_mode', thumb_mode)
 

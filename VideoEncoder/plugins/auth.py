@@ -1,6 +1,6 @@
 
 
-from hydrogram import Client, filters
+from cbgram import Client, filters
 
 from .. import everyone, sudo_users
 from ..utils.database.access_db import db

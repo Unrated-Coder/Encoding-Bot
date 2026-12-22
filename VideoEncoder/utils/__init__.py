@@ -4,7 +4,7 @@ from .hydrogram_patch import *
 from .lk21_patch import *   # ⭐ MUST BE FIRST LINE ⭐
 
 
-from hydrogram import Client, filters
+from cbgram import Client, filters
 from .. import LOGGER
 from . import (direct_link_generator, display_progress, encoding, helper,
                settings, tasks)

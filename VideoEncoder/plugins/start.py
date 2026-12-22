@@ -10,8 +10,8 @@ from time import time
 
 from psutil import (boot_time, cpu_count, cpu_percent, disk_usage,
                     net_io_counters, swap_memory, virtual_memory)
-from hydrogram import Client, filters
-from hydrogram.types import Message
+from cbgram import Client, filters
+from cbgram.types import Message
 
 from .. import botStartTime, download_dir, encode_dir, log
 from ..utils.database.access_db import db
@@ -64,6 +64,8 @@ _HELP_USER = [
     "/360p, /480p, /540p, /576p, /720p, /1080p › compress directly (optional: `-crf23` or `-crf 23`)",
     "/fetch › encode url / magnet / torrent (`/fetch [url] | [filename]`)",
     "/batch › encode links in batch",
+    "/merge › merge video+video, multi-audio, custom subs, or all-in-one (/add)", 
+    "/streams › remove or keep specific audio & sub tracks (/rmaudio, /rmsub)",
     "/queue › check current queue status",
     "/settings › customize your video & auto-rename options",
     "/stats › check my engine condition",
@@ -100,7 +102,7 @@ def build_about_text():
         f"├ <b>{sc('developer')}</b> › <a href='https://t.me/Og_Luffytaro'>@Og_Luffytaro</a>\n"
         f"├ <b>{sc('main channel')}</b> › <a href='https://t.me/Unrated_Coder'>@Unrated_Coder</a>\n"
         f"├ <b>{sc('support group')}</b> › <a href='https://t.me/anireal_support'>@anireal_support</a>\n"
-        f"╰ <b>{sc('library')}</b> › <code>Hydrogram + Python + FFmpeg</code>"
+        f"╰ <b>{sc('library')}</b> › <code>cbgram + cbcrypto + Python + FFmpeg</code>"
     )
 
 
@@ -146,7 +148,7 @@ async def help_message(app, message):
     if not c:
         return
     await AddUserToDatabase(app, message)
-    from hydrogram.types import InlineKeyboardMarkup
+    from cbgram.types import InlineKeyboardMarkup
     from ..utils.helper import StyledButton
     help_but = InlineKeyboardMarkup([
         [StyledButton("ꜱᴇᴛᴛɪɴɢꜱ", callback_data="OpenSettings", style="success")]

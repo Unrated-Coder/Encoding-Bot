@@ -2,7 +2,7 @@ import asyncio
 from asyncio import Event, wait_for
 from time import time
 
-from hydrogram.types import CallbackQuery
+from cbgram.types import CallbackQuery
 
 from ..utils.button_maker import ButtonMaker
 from ..utils.display_progress import TimeFormatter

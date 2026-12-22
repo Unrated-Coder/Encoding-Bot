@@ -8,7 +8,7 @@ import sys
 import traceback
 from io import BytesIO
 
-from hydrogram import Client, filters
+from cbgram import Client, filters
 
 from .. import memory_file
 from ..utils.helper import check_chat

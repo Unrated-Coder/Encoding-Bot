@@ -5,8 +5,8 @@ import os
 import shutil
 import time
 
-from hydrogram.errors.exceptions.bad_request_400 import MessageNotModified
-from hydrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
+from cbgram.errors.exceptions.bad_request_400 import MessageNotModified
+from cbgram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 from pySmartDL import SmartDL
 
 from .. import all, everyone, owner, sudo_users, download_dir, encode_dir

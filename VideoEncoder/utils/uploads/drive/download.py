@@ -18,7 +18,7 @@ except ImportError:
 
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaIoBaseDownload
-from hydrogram.errors.exceptions.bad_request_400 import MessageNotModified
+from cbgram.errors.exceptions.bad_request_400 import MessageNotModified
 
 from .... import download_dir as dir
 from ...display_progress import TimeFormatter, humanbytes

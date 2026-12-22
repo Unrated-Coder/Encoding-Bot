@@ -7,8 +7,8 @@ from io import BytesIO, StringIO
 from logging.handlers import RotatingFileHandler
 
 from dotenv import load_dotenv
-import hydrogram as hydrogram
-from hydrogram import Client
+import cbgram as hydrogram
+from cbgram import Client
 
 botStartTime = time.time()
 
@@ -101,7 +101,7 @@ logging.basicConfig(
     ]
 )
 
-logging.getLogger("hydrogram").setLevel(logging.WARNING)
+logging.getLogger("cbgram").setLevel(logging.WARNING)
 logging.getLogger("urllib3").setLevel(logging.WARNING)
 logging.getLogger("pymongo").setLevel(logging.WARNING)
 LOGGER = logging.getLogger(__name__)

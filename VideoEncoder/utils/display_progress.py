@@ -1,16 +1,23 @@
-
-
 import asyncio
 import math
 import time
 
 from .ui import card
 
-
-from hydrogram.errors import FloodWait, MessageNotModified
+from cbgram.errors import FloodWait, MessageNotModified
 
 _last_edit_times = {}
 _edit_tasks = {}
+
+
+def _get_floodwait_seconds(err, default: float = 5.0) -> float:
+    val = getattr(err, "value", None)
+    if val is None:
+        val = getattr(err, "x", default)
+    try:
+        return max(1.0, float(val))
+    except (TypeError, ValueError):
+        return default
 
 
 async def progress_for_hydrogram(current, total, ud_type, message, start):
@@ -18,8 +25,10 @@ async def progress_for_hydrogram(current, total, ud_type, message, start):
     diff = max(now - start, 0.001)
     msg_id = getattr(message, 'id', id(message))
 
+    is_done = bool(total) and current >= total
+
     # Anti-FloodWait rate limiting: at least 4.0 seconds between edits unless complete
-    if current != total and (now - _last_edit_times.get(msg_id, 0)) < 4.0:
+    if not is_done and (now - _last_edit_times.get(msg_id, 0)) < 4.0:
         return
 
     _last_edit_times[msg_id] = now
@@ -27,7 +36,7 @@ async def progress_for_hydrogram(current, total, ud_type, message, start):
     percentage = current * 100 / total if total else 0
     speed = current / diff
     elapsed_time = round(diff)
-    time_to_completion = round((total - current) / speed) if speed > 0 else 0
+    time_to_completion = round((total - current) / speed) if speed > 0 and total else 0
 
     text_content = _transfer_card(
         ud_type, percentage, humanbytes(current), humanbytes(total),
@@ -39,9 +48,13 @@ async def progress_for_hydrogram(current, total, ud_type, message, start):
         try:
             await message.edit(text=text_content)
         except FloodWait as e:
-            await asyncio.sleep(e.x)
+            await asyncio.sleep(_get_floodwait_seconds(e))
         except (MessageNotModified, Exception):
             pass
+        finally:
+            if is_done:
+                _last_edit_times.pop(msg_id, None)
+                _edit_tasks.pop(msg_id, None)
 
     existing_task = _edit_tasks.get(msg_id)
     if existing_task and not existing_task.done():
@@ -53,8 +66,9 @@ async def progress_for_hydrogram(current, total, ud_type, message, start):
 async def progress_for_url(downloader, msg):
     now = time.time()
     msg_id = getattr(msg, 'id', id(msg))
+    finished = downloader.isFinished()
 
-    if not downloader.isFinished() and (now - _last_edit_times.get(msg_id, 0)) < 4.0:
+    if not finished and (now - _last_edit_times.get(msg_id, 0)) < 4.0:
         return
 
     _last_edit_times[msg_id] = now
@@ -70,9 +84,12 @@ async def progress_for_url(downloader, msg):
     try:
         await msg.edit_text(progress_str)
     except FloodWait as e:
-        await asyncio.sleep(e.x)
+        await asyncio.sleep(_get_floodwait_seconds(e))
     except (MessageNotModified, Exception):
         pass
+    finally:
+        if finished:
+            _last_edit_times.pop(msg_id, None)
 
 
 def _transfer_card(ud_type, percentage, done, total, speed, elapsed, eta):
@@ -100,11 +117,11 @@ def _transfer_card(ud_type, percentage, done, total, speed, elapsed, eta):
 def humanbytes(size):
     """ humanize size """
     if not size:
-        return ""
+        return "0 B"
     power = 1024
     t_n = 0
     power_dict = {0: ' ', 1: 'K', 2: 'M', 3: 'G', 4: 'T'}
-    while size > power:
+    while size > power and t_n < 4:
         size /= power
         t_n += 1
     return "{:.2f} {}B".format(size, power_dict[t_n])

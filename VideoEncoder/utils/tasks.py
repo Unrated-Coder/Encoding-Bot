@@ -1,5 +1,3 @@
-
-
 import asyncio
 import html
 import os
@@ -12,16 +10,21 @@ from datetime import datetime
 from urllib.parse import unquote_plus
 
 from httpx import delete
-from hydrogram.errors.exceptions.bad_request_400 import (MessageIdInvalid,
-                                                        MessageNotModified)
-from hydrogram.parser import html as hydrogram_html
-from hydrogram.types import Message
+from cbgram.errors import FloodWait
+from cbgram.errors.exceptions.bad_request_400 import (
+    FileReferenceExpired,
+    FileReferenceInvalid,
+    MessageIdInvalid,
+    MessageNotModified,
+)
+from cbgram.parser import html as hydrogram_html
+from cbgram.types import Message
 from requests.utils import unquote
 
 from .. import LOGGER, data, download_dir, video_mimetype
 from .database.access_db import db
 from .direct_link_generator import direct_link_generator
-from .display_progress import progress_for_hydrogram
+from .display_progress import _get_floodwait_seconds, progress_for_hydrogram
 from .helper import delete_downloads, get_zip_folder, handle_encode, handle_extract, handle_url
 from .ui import card, esc, sc, title_only
 from .uploads.drive import _get_file_id
@@ -34,12 +37,14 @@ from ..plugins.panel import show_processing_panel, start_direct_processing
 MAX_CONCURRENT_TASKS = 3
 active_tasks_count = 0
 
+
 async def on_task_complete():
     try:
         delete_downloads()
     except Exception as e:
         LOGGER.error(f"Error in delete_downloads: {e}")
     await start_next_tasks()
+
 
 async def start_next_tasks():
     global active_tasks_count
@@ -68,6 +73,7 @@ async def start_next_tasks():
 
         asyncio.create_task(run_task_runner(next_msg, mode))
 
+
 async def run_task_runner(message, mode):
     global active_tasks_count
     try:
@@ -82,6 +88,7 @@ async def run_task_runner(message, mode):
 
 
 async def handle_tasks(message, mode):
+    msg = None
     try:
         msg = await message.reply_text(card("starting download", rows=[("status", "preparing your file")], icon="💠"))
         if mode == 'tg':
@@ -97,21 +104,34 @@ async def handle_tasks(message, mode):
     except IndexError:
         return
     except MessageIdInvalid:
-        await msg.edit(title_only('download cancelled', '🚫'))
-    except FileNotFoundError:
-        LOGGER.error('[FileNotFoundError]: Maybe due to cancel, hmm')
-        import traceback
-        LOGGER.error(traceback.format_exc())
+        if msg:
+            try:
+                await msg.edit(title_only('download cancelled', '🚫'))
+            except Exception:
+                pass
+    except FileNotFoundError as e:
+        LOGGER.error(f'[FileNotFoundError]: {e}', exc_info=True)
+        if msg:
+            try:
+                await msg.edit(card("file not found", rows=[("error", str(e))], icon="❌"))
+            except Exception:
+                pass
     except Exception as e:
-        import traceback
-        LOGGER.error(traceback.format_exc())
-        await message.reply(text=card("something went wrong", rows=[("error", e)], icon="❌"))
+        LOGGER.error(f"Unhandled error in handle_tasks: {e}", exc_info=True)
+        try:
+            await message.reply(text=card("something went wrong", rows=[("error", str(e)[:500])], icon="❌"))
+        except Exception:
+            pass
 
 
 async def tg_task(message, msg):
     filepath = await handle_tg_down(message, msg)
     if not filepath:
-        await msg.edit(title_only("download failed or no file found", "❌"))
+        err_reason = getattr(msg, '_download_error', None)
+        if err_reason:
+            await msg.edit(card("download failed", rows=[("reason", str(err_reason)[:300])], icon="❌"))
+        else:
+            await msg.edit(title_only("download failed or no file found", "❌"))
         return
 
     raw_text = message.text or message.caption or ""
@@ -135,17 +155,21 @@ async def tg_task(message, msg):
 async def af_task(message, msg):
     filepath = await handle_tg_down(message, msg)
     if not filepath:
-        await msg.edit(title_only("download failed or no file found", "❌"))
+        err_reason = getattr(msg, '_download_error', None)
+        if err_reason:
+            await msg.edit(card("download failed", rows=[("reason", str(err_reason)[:300])], icon="❌"))
+        else:
+            await msg.edit(title_only("download failed or no file found", "❌"))
         return
 
     # Probe for streams
     streams = get_media_streams(filepath)
     if not streams:
-         await msg.edit(title_only("could not read media streams", "❌"))
-         return
+        await msg.edit(title_only("could not read media streams", "❌"))
+        return
 
     selector = AudioSelect(message._client, message)
-    await msg.delete() # Delete the downloading message as AudioSelect will send its own interface
+    await msg.delete()  # Delete the downloading message as AudioSelect will send its own interface
 
     # AudioSelect expects streams list
     audio_map, _ = await selector.get_buttons(streams)
@@ -190,6 +214,7 @@ async def batch_task(message, msg):
         filepath = await handle_download_url(message, msg, True)
     if not filepath:
         await msg.edit(title_only('no archive found', '❌'))
+        return
     if os.path.isfile(filepath):
         path = await get_zip_folder(filepath)
         await handle_extract(filepath)
@@ -412,11 +437,32 @@ async def handle_download_url(message, msg, batch):
     return filepath
 
 
+def _extract_media_filename(target_msg, msg_id) -> str:
+    media = getattr(target_msg, 'video', None) or getattr(target_msg, 'document', None)
+    raw_name = getattr(media, 'file_name', None) if media else None
+    if not raw_name:
+        ext = ".mkv"
+        mime = (getattr(media, 'mime_type', '') or '').lower() if media else ''
+        if 'mp4' in mime:
+            ext = ".mp4"
+        elif 'webm' in mime:
+            ext = ".webm"
+        elif 'avi' in mime or 'x-msvideo' in mime:
+            ext = ".avi"
+        raw_name = f"video_{msg_id}{ext}"
+    safe_name = sanitize_filename(raw_name)
+    # Keep filename bounded for filesystem limits while preserving extension
+    base, ext = os.path.splitext(safe_name)
+    if len(base) > 120:
+        base = base[:120].rstrip(' ._-')
+    return f"{base}{ext or '.mkv'}"
+
+
 async def handle_tg_down(message, msg, mode='no_reply'):
     c_time = time.time()
 
     # Determine what to download
-    target_msg = message
+    target_msg = None
     if message.reply_to_message and (message.reply_to_message.video or message.reply_to_message.document):
         target_msg = message.reply_to_message
     elif message.video or message.document:
@@ -424,14 +470,67 @@ async def handle_tg_down(message, msg, mode='no_reply'):
     elif mode == 'reply' and message.reply_to_message:
         target_msg = message.reply_to_message
     else:
-        # If command was just /dl without reply and without attachment, and mode is not explicit reply
-        if not (message.reply_to_message and (message.reply_to_message.video or message.reply_to_message.document)):
-             return None
-        target_msg = message.reply_to_message
+        setattr(msg, '_download_error', 'Reply to a valid video or document message.')
+        return None
 
-    path = await target_msg.download(
-        file_name=os.path.join(download_dir, ""),
-        progress=progress_for_hydrogram,
-        progress_args=("Downloading", msg, c_time))
+    os.makedirs(download_dir, exist_ok=True)
+    msg_id = getattr(msg, 'id', int(time.time() * 1000))
+    safe_name = _extract_media_filename(target_msg, msg_id)
+    target_dir = os.path.join(download_dir, f"task_{msg_id}")
+    os.makedirs(target_dir, exist_ok=True)
+    dest_path = os.path.join(target_dir, safe_name)
 
-    return path
+    media = getattr(target_msg, 'video', None) or getattr(target_msg, 'document', None)
+    file_size = getattr(media, 'file_size', 0) or 0
+    LOGGER.info(f"Starting TG download: name={safe_name}, size={file_size}, dest={dest_path}")
+
+    last_err = None
+    for attempt in range(3):
+        try:
+            path = await target_msg.download(
+                file_name=dest_path,
+                progress=progress_for_hydrogram,
+                progress_args=("Downloading", msg, c_time)
+            )
+            if path and os.path.isfile(path) and os.path.getsize(path) > 0:
+                setattr(msg, '_download_error', None)
+                return path
+            last_err = "Telegram returned an empty or missing file after download."
+            LOGGER.warning(f"TG download returned empty/invalid path on attempt {attempt + 1}/3: {path}")
+        except (FileReferenceExpired, FileReferenceInvalid) as e:
+            last_err = f"File reference expired ({e})"
+            LOGGER.warning(f"TG download file reference expired (attempt {attempt + 1}/3): {e}")
+            try:
+                client = getattr(message, '_client', None)
+                if client and getattr(message, 'chat', None) and getattr(target_msg, 'id', None):
+                    refreshed = await client.get_messages(message.chat.id, target_msg.id)
+                    if refreshed and (refreshed.video or refreshed.document):
+                        target_msg = refreshed
+            except Exception as re_err:
+                LOGGER.warning(f"Failed to refresh message reference: {re_err}")
+        except FloodWait as e:
+            wait_s = _get_floodwait_seconds(e)
+            last_err = f"FloodWait ({int(wait_s)}s)"
+            LOGGER.warning(f"TG download FloodWait ({wait_s}s), attempt {attempt + 1}/3")
+            await asyncio.sleep(wait_s)
+        except Exception as e:
+            last_err = str(e)
+            LOGGER.error(f"TG download failed on attempt {attempt + 1}/3: {e}", exc_info=True)
+            await asyncio.sleep(min(2 ** attempt, 6))
+
+        # Remove partial file before retrying
+        if os.path.isfile(dest_path):
+            try:
+                os.remove(dest_path)
+            except OSError:
+                pass
+
+    # Clean empty per-task folder on total failure
+    try:
+        if os.path.isdir(target_dir) and not os.listdir(target_dir):
+            os.rmdir(target_dir)
+    except OSError:
+        pass
+
+    setattr(msg, '_download_error', last_err or 'Download failed after 3 attempts.')
+    return None

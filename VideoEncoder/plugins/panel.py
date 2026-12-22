@@ -3,9 +3,9 @@ import re
 import time
 import asyncio
 import logging
-from hydrogram import Client, filters
-from hydrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, CallbackQuery, Message
-from hydrogram.errors import MessageNotModified, FloodWait
+from cbgram import Client, filters
+from cbgram.types import InlineKeyboardButton, InlineKeyboardMarkup, CallbackQuery, Message
+from cbgram.errors import MessageNotModified, FloodWait
 
 from ..utils.database.access_db import db
 from ..utils.encoding import get_media_streams, get_thumbnail, get_width_height, get_duration, extract_subs, _read_stderr, extract_ffmpeg_error
@@ -488,6 +488,7 @@ async def panel_callback_handler(client: Client, cb: CallbackQuery):
                 footer="\n".join([
                     f"<b>{sc('modes')}</b>",
                     f"├ <code>CUSTOM</code> › {sc('use your custom thumbnail')}",
+                    f"├ <code>COVER</code> › {sc('1920x1080 fhd cover look')}",
                     f"├ <code>FRAME</code> › {sc('capture a frame from video')}",
                     f"├ <code>DEFAULT</code> › {sc('use default video cover')}",
                     f"╰ <code>NONE</code> › {sc('disable thumbnail')}",
@@ -505,7 +506,7 @@ async def panel_callback_handler(client: Client, cb: CallbackQuery):
             await cb.answer()
 
         elif data == "p_cycle_thumb_mode":
-            modes = ['custom', 'frame', 'default', 'none']
+            modes = ['custom', 'cover', 'frame', 'default', 'none']
             curr = cfg.get('thumb_mode', 'custom')
             idx = (modes.index(curr) + 1) % len(modes)
             cfg['thumb_mode'] = modes[idx]
@@ -690,6 +691,8 @@ async def execute_single_pass_task(client: Client, status_msg: Message, session:
             extension=ext
         )
 
+        os.makedirs(download_dir, exist_ok=True)
+        os.makedirs(encode_dir, exist_ok=True)
         output_filepath = os.path.join(encode_dir, renamed_filename)
         progress_file = os.path.join(download_dir, f"progress_{status_msg.id}.txt")
         with open(progress_file, 'w') as f:
@@ -737,81 +740,110 @@ async def execute_single_pass_task(client: Client, status_msg: Message, session:
         if session.get('sub_map'):
             cfg['sub_map'] = session['sub_map']
 
-        # 3. Build Single-Pass FFmpeg Command
+        # 3. Build Single-Pass FFmpeg Command (with automatic software-decode fallback)
         cmd = build_ffmpeg_command(input_filepath, output_filepath, progress_file, cfg)
-        LOGGER.info(f"Executing Single-Pass FFmpeg Command: {' '.join(cmd)}")
-
+        total_duration = get_duration(input_filepath) or 1
         start_time = time.time()
-        proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
-        session['proc'] = proc
 
-        stderr_lines = []
-        drain_task = asyncio.create_task(_read_stderr(proc, stderr_lines))
+        async def _run_ffmpeg_once(ffmpeg_cmd):
+            LOGGER.info(f"Executing Single-Pass FFmpeg Command: {' '.join(ffmpeg_cmd)}")
+            proc_local = await asyncio.create_subprocess_exec(*ffmpeg_cmd, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+            session['proc'] = proc_local
+            stderr_local = []
+            drain_local = asyncio.create_task(_read_stderr(proc_local, stderr_local))
 
-        # 4. Live Monitoring Task with Rate-limiting
-        last_edit_time = 0
+            last_edit_time = 0
+            while proc_local.returncode is None:
+                if session.get('status') == 'cancelled':
+                    try:
+                        proc_local.kill()
+                    except Exception:
+                        pass
+                    break
+                await asyncio.sleep(3)
+                if not os.path.exists(progress_file):
+                    continue
 
-        while proc.returncode is None:
-            if session.get('status') == 'cancelled':
                 try:
-                    proc.kill()
-                except Exception:
-                    pass
-                break
-            await asyncio.sleep(3)
-            if not os.path.exists(progress_file):
-                continue
+                    with open(progress_file, 'r', errors='ignore') as f:
+                        content = f.read()
+                    out_time_ms = re.findall(r"out_time_ms=(\d+)", content)
+                    speed_match = re.findall(r"speed=(\d+\.?\d*)", content)
 
-            try:
-                with open(progress_file, 'r') as f:
-                    content = f.read()
-                out_time_ms = re.findall(r"out_time_ms=(\d+)", content)
-                speed_match = re.findall(r"speed=(\d+\.?\d*)", content)
+                    if out_time_ms:
+                        elapsed_sec = int(out_time_ms[-1]) / 1000000
+                        percent = min(100, max(0, int((elapsed_sec / total_duration) * 100)))
+                        speed = speed_match[-1] if speed_match else "1"
 
-                if out_time_ms:
-                    elapsed_sec = int(out_time_ms[-1]) / 1000000
-                    total_duration = get_duration(input_filepath) or 1
-                    percent = min(100, max(0, int((elapsed_sec / total_duration) * 100)))
-                    speed = speed_match[-1] if speed_match else "1"
-
-                    now = time.time()
-                    if now - last_edit_time >= 3.5:
-                        last_edit_time = now
-                        try:
-                            speed_f = float(speed)
-                        except ValueError:
-                            speed_f = 0
-                        eta_s = int((total_duration - elapsed_sec) / speed_f) if speed_f > 0 else 0
-                        p_text = card(
-                            "processing your video",
-                            rows=[
-                                ("speed", f"{speed}x"),
-                                ("elapsed", TimeFormatter(now - start_time) or "0s"),
-                                ("eta", TimeFormatter(eta_s) if eta_s > 0 else "-"),
-                            ],
-                            percent=percent,
-                            icon="🚀",
-                        )
-                        try:
-                            await status_msg.edit_text(
-                                p_text,
-                                reply_markup=InlineKeyboardMarkup([[StyledButton("ᴄᴀɴᴄᴇʟ ᴛᴀꜱᴋ", callback_data="p_action_cancel", style="danger")]])
+                        now = time.time()
+                        if now - last_edit_time >= 3.5:
+                            last_edit_time = now
+                            try:
+                                speed_f = float(speed)
+                            except ValueError:
+                                speed_f = 0
+                            eta_s = int((total_duration - elapsed_sec) / speed_f) if speed_f > 0 else 0
+                            p_text = card(
+                                "processing your video",
+                                rows=[
+                                    ("speed", f"{speed}x"),
+                                    ("elapsed", TimeFormatter(now - start_time) or "0s"),
+                                    ("eta", TimeFormatter(eta_s) if eta_s > 0 else "-"),
+                                ],
+                                percent=percent,
+                                icon="🚀",
                             )
-                        except (MessageNotModified, FloodWait):
-                            pass
-            except Exception as e:
-                LOGGER.error(f"Error reading progress file: {e}")
+                            try:
+                                await status_msg.edit_text(
+                                    p_text,
+                                    reply_markup=InlineKeyboardMarkup([[StyledButton("ᴄᴀɴᴄᴇʟ ᴛᴀꜱᴋ", callback_data="p_action_cancel", style="danger")]])
+                                )
+                            except (MessageNotModified, FloodWait):
+                                pass
+                            except Exception:
+                                pass
+                except Exception as e:
+                    LOGGER.error(f"Error reading progress file: {e}")
 
-        await proc.wait()
-        await drain_task
+            await proc_local.wait()
+            await drain_local
+            return proc_local.returncode, stderr_local
 
-        if proc.returncode != 0 and proc.returncode != -9:
+        rc, stderr_lines = await _run_ffmpeg_once(cmd)
+
+        # Retry without -hwaccel auto if hardware accel caused failure
+        if rc not in (0, -9) and session.get('status') != 'cancelled' and '-hwaccel' in cmd:
+            LOGGER.warning("FFmpeg failed with -hwaccel auto; retrying with software decoding...")
+            fallback_cmd = []
+            skip_next = False
+            for token in cmd:
+                if skip_next:
+                    skip_next = False
+                    continue
+                if token == '-hwaccel':
+                    skip_next = True
+                    continue
+                fallback_cmd.append(token)
+            if os.path.isfile(output_filepath):
+                try:
+                    os.remove(output_filepath)
+                except OSError:
+                    pass
+            with open(progress_file, 'w') as f:
+                pass
+            rc, stderr_lines = await _run_ffmpeg_once(fallback_cmd)
+
+        if rc == -9 or session.get('status') == 'cancelled':
+            return
+        if rc != 0:
             err_msg = extract_ffmpeg_error(stderr_lines)
-            LOGGER.error(f"FFmpeg process failed with return code {proc.returncode}: {err_msg}")
+            LOGGER.error(f"FFmpeg process failed with return code {rc}: {err_msg}")
             await status_msg.edit_text(card("processing failed", rows=[("ffmpeg", err_msg)], icon="❌"))
             return
-        elif proc.returncode == -9:
-            # Task was killed/cancelled
+        if not os.path.isfile(output_filepath) or os.path.getsize(output_filepath) == 0:
+            err_msg = extract_ffmpeg_error(stderr_lines) or "FFmpeg created an empty output file."
+            LOGGER.error(f"FFmpeg output missing or 0 bytes: {output_filepath} ({err_msg})")
+            await status_msg.edit_text(card("processing failed", rows=[("ffmpeg", err_msg)], icon="❌"))
             return
 
         # 5. Uploading Output
@@ -849,6 +881,14 @@ async def execute_single_pass_task(client: Client, status_msg: Message, session:
                 try:
                     os.remove(p)
                 except Exception:
+                    pass
+        if input_filepath:
+            parent_dir = os.path.dirname(input_filepath)
+            if os.path.basename(parent_dir).startswith("task_") and os.path.isdir(parent_dir):
+                try:
+                    if not os.listdir(parent_dir):
+                        os.rmdir(parent_dir)
+                except OSError:
                     pass
 
         task_sessions.pop(session_key, None)

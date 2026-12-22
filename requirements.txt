@@ -1,7 +1,7 @@
 # Required
 setuptools
-hydrogram @ https://github.com/hydrogram/hydrogram/archive/dev.zip
-TgCrypto
+cbgram==3.1.9
+cbcrypto==0.6.1
 python-dotenv
 hachoir
 beautifulsoup4

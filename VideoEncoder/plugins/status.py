@@ -1,7 +1,7 @@
 from asyncio import gather
 from psutil import cpu_percent, virtual_memory, disk_usage, net_io_counters
-from hydrogram import filters
-from hydrogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+from cbgram import filters
+from cbgram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
 from time import time
 import os
 

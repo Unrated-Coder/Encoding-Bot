@@ -367,14 +367,26 @@ def build_ffmpeg_command(
             cmd.extend(['-rematrix_maxval', '1.0', '-ac', '8'])
 
     # 3. Subtitle Stream Mapping
+    ext = config.get('extensions', 'MKV').upper()
     sub_map = config.get('sub_map')
     has_subs = config.get('has_subtitles', False)
+    bitmap_sub_codecs = {'hdmv_pgs_subtitle', 'dvd_subtitle', 'pgssub', 'vobsub', 'dvb_subtitle', 'xsub'}
+    streams_for_subs = config.get('streams') or []
+    sub_codec_by_idx = {
+        s.get('index'): (s.get('codec_name') or '').lower()
+        for s in streams_for_subs
+        if s.get('codec_type') == 'subtitle'
+    }
     if sub_map and isinstance(sub_map, list):
-        for idx in sub_map:
-            cmd.extend(['-map', f'0:{idx}'])
-        cmd.extend(['-c:s', 'copy'])
+        valid_sub_map = [
+            idx for idx in sub_map
+            if not (ext == 'MP4' and sub_codec_by_idx.get(idx) in bitmap_sub_codecs)
+        ]
+        if valid_sub_map and ext != 'AVI':
+            for idx in valid_sub_map:
+                cmd.extend(['-map', f'0:{idx}'])
+            cmd.extend(['-c:s', 'mov_text' if ext == 'MP4' else 'copy'])
     elif has_subs and config.get('subtitles', False) and not config.get('hardsub', False):
-        ext = config.get('extensions', 'MKV').upper()
         if ext == 'MP4':
             cmd.extend(['-c:s', 'mov_text', '-map', '0:s?'])
         elif ext == 'MKV':
@@ -461,5 +473,7 @@ def build_ffmpeg_command(
         if user_sub_tag:
             cmd.extend(['-metadata:s:s', f'title={user_sub_tag}'])
 
+    if str(output_filepath).lower().endswith('.mp4'):
+        cmd.extend(['-movflags', '+faststart'])
     cmd.extend(['-threads', '0', str(output_filepath)])
     return [str(x) for x in cmd]
