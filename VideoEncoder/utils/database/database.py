@@ -439,3 +439,10 @@ class Database:
             if u.get('id'):
                 ids.append(int(u['id']))
         return ids
+
+    async def get_banned_user_ids(self) -> list:
+        ids = []
+        async for u in self.col.find({'is_banned': True}, {'id': 1}):
+            if u.get('id'):
+                ids.append(int(u['id']))
+        return ids
