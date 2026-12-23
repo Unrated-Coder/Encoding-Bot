@@ -211,7 +211,7 @@ async def mediainfo_command(client: Client, message: Message):
 
         if page_url:
             await status.edit_text(
-                f"<b>MediaInfo:</b>\n\n<b>↪ Link :</b> {page_url}",
+                f"<b>MediaInfo:</b>\n\n<b>↪ Link :</b> <a href='{page_url}'>{page_url}</a>",
                 disable_web_page_preview=False,
                 reply_markup=join_kb,
             )

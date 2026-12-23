@@ -135,7 +135,7 @@ async def publish_mediainfo_telegraph(raw_text: str, filename: str) -> str | Non
                 f"{GRAPH_API}/createPage",
                 data={
                     "access_token": token,
-                    "title": f"MediaInfo · {filename[:48]}",
+                    "title": "MediaInfo X",
                     "author_name": CHANNEL_NAME,
                     "author_url": CHANNEL_URL,
                     "content": json.dumps(nodes),
