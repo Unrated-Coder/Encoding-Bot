@@ -120,7 +120,7 @@ def card(title, rows=None, percent=None, note=None, icon='', footer=None) -> str
 
     out = title_line
     if body:
-        out += f"<blockquote>" + "\n".join(body) + "</blockquote>"
+        out += "\n<blockquote>" + "\n".join(body) + "</blockquote>"
     if footer:
         out += f"<b>{footer}</b>" if not footer.lstrip().startswith('<') else footer
     return out

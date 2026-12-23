@@ -50,15 +50,15 @@ def uptime():
 
 def build_start_text(mention):
     return (
-        f"<blockquote><b>👋 Hᴇʏ ɢᴏʀɢᴇᴏᴜꜱ, {mention}! ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ ᴛʜᴇ Mᴏsᴛ Aᴅᴠᴀɴᴄᴇᴅ Vɪᴅᴇᴏ Eɴᴄᴏᴅɪɴɢ &amp; Mᴇᴅɪᴀ Bᴏᴛ!</b></blockquote>"
-        f"<blockquote expandable><b>ᴡɪᴛʜ ᴍʏ ᴘᴏᴡᴇʀꜰᴜʟ ꜰᴇᴀᴛᴜʀᴇs, ʏᴏᴜ ᴄᴀɴ ᴄᴏᴍᴘʀᴇss ᴠɪᴅᴇᴏs ᴛᴏ 360ᴘ–1080ᴘ, ᴍᴇʀɢᴇ ᴍᴜʟᴛɪ-ᴀᴜᴅɪᴏ &amp; sᴜʙᴛɪᴛʟᴇs, ᴇᴅɪᴛ/ʀᴇᴍᴏᴠᴇ ᴛʀᴀᴄᴋs ʟᴏssʟᴇssʟʏ, ᴀɴᴅ ɢᴇɴᴇʀᴀᴛᴇ ᴍᴇᴅɪᴀɪɴғᴏ, sᴀᴍᴘʟᴇs &amp; sᴄʀᴇᴇɴsʜᴏᴛs ᴀᴛ ʙʟᴀᴢɪɴɢ sᴘᴇᴇᴅs.</b></blockquote>"
+        f"<blockquote><b>👋 Hᴇʏ ɢᴏʀɢᴇᴏᴜꜱ, {mention}! ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ ᴛʜᴇ Mᴏsᴛ Aᴅᴠᴀɴᴄᴇᴅ Vɪᴅᴇᴏ Eɴᴄᴏᴅɪɴɢ &amp; Mᴇᴅɪᴀ Bᴏᴛ!</b></blockquote>\n"
+        f"<blockquote expandable><b>ᴡɪᴛʜ ᴍʏ ᴘᴏᴡᴇʀꜰᴜʟ ꜰᴇᴀᴛᴜʀᴇs, ʏᴏᴜ ᴄᴀɴ ᴄᴏᴍᴘʀᴇss ᴠɪᴅᴇᴏs ᴛᴏ 360ᴘ–1080ᴘ, ᴍᴇʀɢᴇ ᴍᴜʟᴛɪ-ᴀᴜᴅɪᴏ &amp; sᴜʙᴛɪᴛʟᴇs, ᴇᴅɪᴛ/ʀᴇᴍᴏᴠᴇ ᴛʀᴀᴄᴋs ʟᴏssʟᴇssʟʏ, ᴀɴᴅ ɢᴇɴᴇʀᴀᴛᴇ ᴍᴇᴅɪᴀɪɴғᴏ, sᴀᴍᴘʟᴇs &amp; sᴄʀᴇᴇɴsʜᴏᴛs ᴀᴛ ʙʟᴀᴢɪɴɢ sᴘᴇᴇᴅs.</b></blockquote>\n"
         f"<blockquote><b>🔹 ʀᴇᴀᴅʏ ᴛᴏ ʙᴇɢɪɴ? ᴊᴜsᴛ sᴇɴᴅ ᴍᴇ ᴀɴʏ ꜰɪʟᴇ! 🔹 ᴄʜᴇᴄᴋ /settings ʙᴇғᴏʀᴇ sᴛᴀʀᴛɪɴɢ ʏᴏᴜʀ ғɪʀsᴛ ᴊᴏʙ.</b></blockquote>"
     )
 
 
 def build_help_text(with_support=True):
     return (
-        "📜 <b>ᴜꜱᴇʀ ᴄᴏᴍᴍᴀɴᴅꜱ ʟɪꜱᴛ:</b>"
+        "📜 <b>ᴜꜱᴇʀ ᴄᴏᴍᴍᴀɴᴅꜱ ʟɪꜱᴛ:</b>\n"
         "<blockquote expandable><b>• /start - ꜱᴛᴀʀᴛ ᴛʜᴇ ʙᴏᴛ &amp; ᴄʜᴇᴄᴋ ꜱᴛᴀᴛᴜꜱ\n"
         "• /360p, /480p, /540p, /576p, /720p, /1080p › ᴄᴏᴍᴘʀᴇꜱꜱ ᴅɪʀᴇᴄᴛʟʏ (ᴏᴘᴛɪᴏɴᴀʟ: -crf23 ᴏʀ -crf 23)\n"
         "• /fetch › ᴇɴᴄᴏᴅᴇ ᴜʀʟ / ᴍᴀɢɴᴇᴛ / ᴛᴏʀʀᴇɴᴛ (/fetch [url] | [filename])\n"
@@ -67,15 +67,15 @@ def build_help_text(with_support=True):
         "• /streams › ʀᴇᴍᴏᴠᴇ ᴏʀ ᴋᴇᴇᴘ ꜱᴘᴇᴄɪꜰɪᴄ ᴀᴜᴅɪᴏ &amp; ꜱᴜʙ ᴛʀᴀᴄᴋꜱ (/rmaudio, /rmsub)\n"
         "• /queue › ᴄʜᴇᴄᴋ ᴄᴜʀʀᴇɴᴛ ǫᴜᴇᴜᴇ ꜱᴛᴀᴛᴜꜱ\n"
         "• /settings › ᴄᴜꜱᴛᴏᴍɪᴢᴇ ʏᴏᴜʀ ᴠɪᴅᴇᴏ &amp; ᴀᴜᴛᴏ-ʀᴇɴᴀᴍᴇ ᴏᴘᴛɪᴏɴꜱ\n"
-        "• /stats › ᴄʜᴇᴄᴋ ᴍʏ ᴇɴɢɪɴᴇ ᴄᴏɴᴅɪᴛɪᴏɴ</b></blockquote>"
+        "• /stats › ᴄʜᴇᴄᴋ ᴍʏ ᴇɴɢɪɴᴇ ᴄᴏɴᴅɪᴛɪᴏɴ</b></blockquote>\n"
         "<b>✨ ɪꜰ ʏᴏᴜ ɴᴇᴇᴅ ᴜᴘᴅᴀᴛᴇꜱ ᴏʀ ꜱᴜᴘᴘᴏʀᴛ, ᴛᴀᴘ ᴛʜᴇ ʙᴜᴛᴛᴏɴꜱ ʙᴇʟᴏᴡ</b>"
     )
 
 
 def build_about_text():
     return (
-        "ℹ️<b> ᴀʙᴏᴜᴛ ᴛʜɪꜱ ʙᴏᴛ:</b>"
-        "<blockquote><i>ᴀ ʜɪɢʜ-ᴘᴇʀꜰᴏʀᴍᴀɴᴄᴇ ᴀꜱʏɴᴄʜʀᴏɴᴏᴜꜱ ᴠɪᴅᴇᴏ ᴘʀᴏᴄᴇꜱꜱɪɴɢ, ᴄᴏᴍᴘʀᴇꜱꜱɪᴏɴ &amp; ᴇɴᴄᴏᴅɪɴɢ ʙᴏᴛ.</i></blockquote>"
+        "ℹ️<b> ᴀʙᴏᴜᴛ ᴛʜɪꜱ ʙᴏᴛ:</b>\n"
+        "<blockquote><i>ᴀ ʜɪɢʜ-ᴘᴇʀꜰᴏʀᴍᴀɴᴄᴇ ᴀꜱʏɴᴄʜʀᴏɴᴏᴜꜱ ᴠɪᴅᴇᴏ ᴘʀᴏᴄᴇꜱꜱɪɴɢ, ᴄᴏᴍᴘʀᴇꜱꜱɪᴏɴ &amp; ᴇɴᴄᴏᴅɪɴɢ ʙᴏᴛ.</i></blockquote>\n"
         "<blockquote><b>🤖 ʙᴏᴛ ᴅᴇᴛᴀɪʟꜱ:</b>\n"
         "<b>• ᴠᴇʀꜱɪᴏɴ:</b> <code>4.𝟶.1</code>\n"
         "<b>• ꜰʀᴀᴍᴇᴡᴏʀᴋ:</b> <code>ᴄʙɢʀᴀᴍ</code>\n"
