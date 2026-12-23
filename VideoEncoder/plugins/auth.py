@@ -66,7 +66,7 @@ async def rmchat(client, message):
         await message.reply_text(title_only('chat is not auth yet', '⚠️'))
 
 
-@Client.on_message(filters.command('rmsudo'))
+@Client.on_message(filters.command(['rmsudo', 'delsudo']))
 async def rmsudo(client, message):
     c = await check_chat(message, chat='Owner')
     if not c:

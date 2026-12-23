@@ -23,7 +23,7 @@ api_hash = getenv("API_HASH", "")
 bot_token = getenv("BOT_TOKEN", "")
 
 mongo_uri = getenv("MONGO_URI", "mongodb://localhost:27017/VideoEncoder")
-database = "VideoEncoder"
+database = getenv("DB_NAME", "VideoEncoder")
 session = getenv("SESSION_NAME", "VideoEncoder")
 
 drive_dir = getenv("DRIVE_DIR", "drive")
@@ -117,3 +117,8 @@ app = Client(
     workers=min(32, (os.cpu_count() or 4) * 4),
     max_concurrent_transmissions=10,
     ipv6=False)
+
+force_sub = getenv("FORCE_SUB", "").strip().lstrip("@")
+start_pic = getenv("START_PIC", "").strip()
+workers = int(getenv("WORKERS", "4") or "4") if (getenv("WORKERS", "4") or "4").isdigit() else 4
+default_ffmpeg_preset = getenv("FFMPEG_PRESET", "veryfast").strip() or "veryfast"

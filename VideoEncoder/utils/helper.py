@@ -62,6 +62,11 @@ async def check_chat(message, chat):
         return True
     if chat == 'Sudo':
         return False
+    try:
+        if await db.is_banned(user_id):
+            return False
+    except Exception:
+        pass
     if chat == 'Both':
         if title == 'Auth':
             return True

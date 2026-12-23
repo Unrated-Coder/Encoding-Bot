@@ -56,7 +56,7 @@ async def view_thumb_command(client, message):
         await message.reply_text(card("something went wrong", rows=[("error", e)], icon="❌"))
 
 
-@Client.on_message(filters.command("setthumb"))
+@Client.on_message(filters.command(["setthumb", "set_thumb"]))
 async def set_thumb_command(client, message):
     if not await check_chat(message, chat='Both'):
         return
@@ -78,7 +78,7 @@ async def set_thumb_command(client, message):
         await message.reply_text(card("something went wrong", rows=[("error", e)], icon="❌"))
 
 
-@Client.on_message(filters.command("delthumb"))
+@Client.on_message(filters.command(["delthumb", "del_thumb"]))
 async def del_thumb_command(client, message):
     if not await check_chat(message, chat='Both'):
         return

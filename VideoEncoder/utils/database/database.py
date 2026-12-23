@@ -421,3 +421,21 @@ class Database:
     async def get_clear_metadata(self, id):
         user = await self._get_user(id)
         return user.get('clear_metadata', False)
+
+    # Ban / Unban & User IDs
+    async def set_banned(self, id, banned: bool):
+        await self._update_user_field(id, 'is_banned', bool(banned))
+
+    async def is_banned(self, id) -> bool:
+        try:
+            user = await self.col.find_one({'id': int(id)})
+            return bool(user.get('is_banned', False)) if user else False
+        except Exception:
+            return False
+
+    async def get_all_user_ids(self) -> list:
+        ids = []
+        async for u in self.col.find({}, {'id': 1}):
+            if u.get('id'):
+                ids.append(int(u['id']))
+        return ids

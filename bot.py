@@ -1,4 +1,4 @@
-from main import app, start_bot
+import runpy
 
 if __name__ == "__main__":
-    app.loop.run_until_complete(start_bot())
+    runpy.run_module("VideoEncoder", run_name="__main__")
