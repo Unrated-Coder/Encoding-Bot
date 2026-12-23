@@ -29,9 +29,8 @@ output = InlineKeyboardMarkup([
 ])
 
 start_but = InlineKeyboardMarkup([
-    [StyledButton("ᴍᴀɪɴ ᴄʜᴀɴɴᴇʟ", url="https://t.me/Unrated_Coder", style="success")],
+    [StyledButton("📢 ᴊᴏɪɴ ᴜᴘᴅᴀᴛᴇꜱ", url="https://t.me/Unrated_Coder", style="primary")],
     [StyledButton("ᴀʙᴏᴜᴛ", callback_data="about_menu", style="primary"), StyledButton("ʜᴇʟᴘ", callback_data="help_menu", style="primary")],
-    [StyledButton("ʙᴏᴛ/ᴏꜱ ꜱᴛᴀᴛꜱ", callback_data="stats", style="primary")]
 ])
 
 

@@ -2,9 +2,9 @@
 import shutil
 import dns.resolver
 from cbgram import idle
-from cbgram.types import BotCommand
+from cbgram.types import BotCommand, BotCommandScopeChat, BotCommandScopeDefault
 
-from . import LOGGER, app, log
+from . import LOGGER, app, log, owner
 
 dns.resolver.default_resolver = dns.resolver.Resolver(configure=False)
 dns.resolver.default_resolver.nameservers = [
@@ -30,49 +30,93 @@ async def main():
     _check_encoding_tools()
     await app.start()
     try:
-        commands = [
-    BotCommand("start", "⚡ ᴄʜᴇᴄᴋ ʙᴏᴛ ᴀʟɪᴠᴇ ꜱᴛᴀᴛᴜꜱ"),
-    BotCommand("help", "✨ ᴅɪꜱᴘʟᴀʏ ʜᴇʟᴘ ᴍᴇɴᴜ & ᴄᴏᴍᴍᴀɴᴅꜱ"),
-    BotCommand("status", "🔥 ᴠɪᴇᴡ ꜱᴇʀᴠᴇʀ ꜱᴛᴀᴛɪꜱᴛɪᴄꜱ & ᴀᴄᴛɪᴠᴇ ᴛᴀꜱᴋꜱ"),
-    BotCommand("fetch", "🌐 ᴅᴏᴡɴʟᴏᴀᴅ & ᴇɴᴄᴏᴅᴇ ᴜʀʟ / ᴛᴏʀʀᴇɴᴛ"),
-    BotCommand("batch", "📦 ʙᴀᴛᴄʜ ᴇɴᴄᴏᴅᴇ ᴍᴜʟᴛɪᴘʟᴇ ʟɪɴᴋꜱ"),
-    BotCommand("queue", "📋 ᴠɪᴇᴡ ᴄᴜʀʀᴇɴᴛ ᴛᴀꜱᴋ ǫᴜᴇᴜᴇ"),
-    BotCommand("clear", "🗑 ᴄʟᴇᴀʀ ᴘʀᴏᴄᴇꜱ%ɪɴɢ ǫᴜᴇᴜᴇ"),
-    BotCommand("360p", "⚡ ᴇɴᴄᴏᴅᴇ ᴠɪᴅᴇᴏ ᴅɪʀᴇᴄᴛʟʏ ᴛᴏ 360ᴘ"),
-    BotCommand("480p", "⚡ ᴇɴᴄᴏᴅᴇ ᴠɪᴅᴇᴏ ᴅɪʀᴇᴄᴛʟʏ ᴛᴏ 480ᴘ"),
-    BotCommand("540p", "⚡ ᴇɴᴄᴏᴅᴇ ᴠɪᴅᴇᴏ ᴅɪʀᴇᴄᴛʟʏ ᴛᴏ 540ᴘ"),
-    BotCommand("576p", "⚡ ᴇɴᴄᴏᴅᴇ ᴠɪᴅᴇᴏ ᴅɪʀᴇᴄᴛʟʏ ᴛᴏ 576ᴘ"),
-    BotCommand("720p", "⚡ ᴇɴᴄᴏᴅᴇ ᴠɪᴅᴇᴏ ᴅɪʀᴇᴄᴛʟʏ ᴛᴏ 720ᴘ"),
-    BotCommand("1080p", "⚡ ᴇɴᴄᴏᴅᴇ ᴠɪᴅᴇᴏ ᴅɪʀᴇᴄᴛʟʏ ᴛᴏ 1080p"),
-    BotCommand("settings", "⚙️ ᴍᴀɴᴀɢᴇ ᴇɴᴄᴏᴅɪɴɢ & ʀᴇɴᴀᴍᴇ ꜱᴇᴛᴛɪɴɢꜱ"),
-    BotCommand("af", "🔊 ᴀᴜᴅɪᴏ ꜱᴛʀᴇᴀᴍ & ʟᴀɴɢᴜᴀɢᴇ ꜱᴇʟᴇᴄᴛᴏʀ"),
-    BotCommand("merge", "🔀 ᴍᴇʀɢᴇ ᴠɪᴅᴇᴏ, ᴍᴜʟᴛɪ-ᴀᴜᴅɪᴏ & ꜱᴜʙᴛɪᴛʟᴇꜱ"),
-    BotCommand("add", "➕ ᴀᴅᴅ ꜰɪʟᴇ ᴛᴏ ᴀᴄᴛɪᴠᴇ ᴍᴇʀɢᴇ ǫᴜᴇᴜᴇ"),
-    BotCommand("streams", "✂️ ʀᴇᴍᴏᴠᴇ / ᴋᴇᴇᴘ ᴀᴜᴅɪᴏ & ꜱᴜʙ ᴛʀᴀᴄᴋꜱ"),
-    BotCommand("ping", "🏓 ᴄʜᴇᴄᴋ ʙᴏᴛ ʟᴀᴛᴇɴᴄʏ"),
-    BotCommand("cancel", "🛑 ᴄᴀɴᴄᴇʟ ᴀᴄᴛɪᴠᴇ ᴛᴀꜱᴋ"),
-    BotCommand("mediainfo", "📊 ɪɴꜱᴘᴇᴄᴛ ᴍᴇᴅɪᴀ ꜱᴛʀᴇᴀᴍ ɪɴꜰᴏ"),
-    BotCommand("encode", "🎬 ᴇɴᴄᴏᴅᴇ ᴡɪᴛʜ ʏᴏᴜʀ ꜱᴇᴛᴛɪɴɢꜱ"),
-    BotCommand("compress", "📦 ᴄᴏᴍᴘʀᴇꜱꜱ ᴠɪᴅᴇᴏ ꜱɪᴢᴇ"),
-    BotCommand("mux", "🔀 ᴍᴜx ᴠɪᴅᴇᴏ, ᴀᴜᴅɪᴏ & ꜱᴜʙꜱ"),
-    BotCommand("extract", "📤 ᴇxᴛʀᴀᴄᴛ ᴀᴜᴅɪᴏ / ꜱᴜʙ ᴛʀᴀᴄᴋꜱ"),
-    BotCommand("sub", "💬 ᴀᴅᴅ / ʙᴜʀɴ ꜱᴜʙᴛɪᴛʟᴇꜱ"),
-    BotCommand("watermark", "💧 ᴡᴀᴛᴇʀᴍᴀʀᴋ ꜱᴇᴛᴛɪɴɢꜱ"),
-    BotCommand("metadata", "🏷️ ᴍᴇᴛᴀᴅᴀᴛᴀ & ʀᴇɴᴀᴍᴇ ᴇᴅɪᴛᴏʀ"),
-    BotCommand("sample", "🎞️ ɢᴇɴᴇʀᴀᴛᴇ ᴘʀᴇᴠɪᴇᴡ ꜱᴀᴍᴘʟᴇ"),
-    BotCommand("ss", "📸 ᴄᴀᴘᴛᴜʀᴇ ꜱᴄʀᴇᴇɴꜱʜᴏᴛꜱ"),
-    BotCommand("broadcast", "📢 ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴛᴏ ᴀʟʟ ᴜꜱᴇʀꜱ"),
-    BotCommand("ban", "🚫 ʙᴀɴ ᴀ ᴜꜱᴇʀ"),
-    BotCommand("unban", "✅ ᴜɴʙᴀɴ ᴀ ᴜꜱᴇʀ"),
-    BotCommand("setthumb", "🖼 ꜱᴇᴛ ᴄᴜꜱᴛᴏᴍ ᴛʜᴜᴍʙɴᴀɪʟ"),
-    BotCommand("viewthumb", "👁 ᴠɪᴇᴡ ᴄᴜʀʀᴇɴᴛ ᴄᴜꜱᴛᴏᴍ ᴛʜᴜᴍʙɴᴀɪʟ"),
-    BotCommand("delthumb", "🗑 ᴅᴇʟᴇᴛᴇ ᴄᴜꜱᴛᴏᴍ ᴛʜᴜᴍʙɴᴀɪʟ"),
-    BotCommand("clean", "🧹 ᴄʟᴇᴀʀ ᴛᴇᴍᴘᴏʀᴀʀʏ ᴊᴜɴᴋ ꜰɪʟᴇꜱ"),
-    BotCommand("update", "📶 ᴘᴜʟʟ ʟᴀᴛᴇꜱᴛ ʙᴏᴛ ᴜᴘᴅᴀᴛᴇꜱ"),
-    BotCommand("restart", "🔄 ʀᴇʙᴏᴏᴛ ᴛʜᴇ ʙᴏᴛ ᴇɴɢɪɴᴇ")
-]
-
-        await app.set_bot_commands(commands)
+        user_commands = [
+            BotCommand("start", "⚡ ꜱᴛᴀʀᴛ ᴛʜᴇ ʙᴏᴛ & ᴄʜᴇᴄᴋ ꜱᴛᴀᴛᴜꜱ"),
+            BotCommand("360p", "⚡ ᴄᴏᴍᴘʀᴇꜱꜱ ᴅɪʀᴇᴄᴛʟʏ ᴛᴏ 360ᴘ"),
+            BotCommand("480p", "⚡ ᴄᴏᴍᴘʀᴇꜱꜱ ᴅɪʀᴇᴄᴛʟʏ ᴛᴏ 480ᴘ"),
+            BotCommand("540p", "⚡ ᴄᴏᴍᴘʀᴇꜱꜱ ᴅɪʀᴇᴄᴛʟʏ ᴛᴏ 540ᴘ"),
+            BotCommand("576p", "⚡ ᴄᴏᴍᴘʀᴇꜱꜱ ᴅɪʀᴇᴄᴛʟʏ ᴛᴏ 576ᴘ"),
+            BotCommand("720p", "⚡ ᴄᴏᴍᴘʀᴇꜱꜱ ᴅɪʀᴇᴄᴛʟʏ ᴛᴏ 720ᴘ"),
+            BotCommand("1080p", "⚡ ᴄᴏᴍᴘʀᴇꜱꜱ ᴅɪʀᴇᴄᴛʟʏ ᴛᴏ 1080ᴘ"),
+            BotCommand("fetch", "🌐 ᴇɴᴄᴏᴅᴇ ᴜʀʟ / ᴍᴀɢɴᴇᴛ / ᴛᴏʀʀᴇɴᴛ"),
+            BotCommand("batch", "📦 ᴇɴᴄᴏᴅᴇ ʟɪɴᴋꜱ ɪɴ ʙᴀᴛᴄʜ"),
+            BotCommand("merge", "🔀 ᴍᴇʀɢᴇ ᴠɪᴅᴇᴏ, ᴍᴜʟᴛɪ-ᴀᴜᴅɪᴏ & ꜱᴜʙꜱ"),
+            BotCommand("add", "➕ ᴀᴅᴅ ꜰɪʟᴇ ᴛᴏ ᴀᴄᴛɪᴠᴇ ᴍᴇʀɢᴇ ǫᴜᴇᴜᴇ"),
+            BotCommand("streams", "✂️ ʀᴇᴍᴏᴠᴇ / ᴋᴇᴇᴘ ᴀᴜᴅɪᴏ & ꜱᴜʙ ᴛʀᴀᴄᴋꜱ"),
+            BotCommand("queue", "📋 ᴄʜᴇᴄᴋ ᴄᴜʀʀᴇɴᴛ ǫᴜᴇᴜᴇ ꜱᴛᴀᴛᴜꜱ"),
+            BotCommand("settings", "⚙️ ᴠɪᴅᴇᴏ & ᴀᴜᴛᴏ-ʀᴇɴᴀᴍᴇ ꜱᴇᴛᴛɪɴɢꜱ"),
+            BotCommand("stats", "📊 ᴄʜᴇᴄᴋ ᴇɴɢɪɴᴇ ᴄᴏɴᴅɪᴛɪᴏɴ"),
+        ]
+        owner_commands = [
+            BotCommand("1080p", "⚡ ᴇɴᴄᴏᴅᴇ ᴛᴏ 1080ᴘ"),
+            BotCommand("360p", "⚡ ᴇɴᴄᴏᴅᴇ ᴛᴏ 360ᴘ"),
+            BotCommand("480p", "⚡ ᴇɴᴄᴏᴅᴇ ᴛᴏ 480ᴘ"),
+            BotCommand("540p", "⚡ ᴇɴᴄᴏᴅᴇ ᴛᴏ 540ᴘ"),
+            BotCommand("576p", "⚡ ᴇɴᴄᴏᴅᴇ ᴛᴏ 576ᴘ"),
+            BotCommand("720p", "⚡ ᴇɴᴄᴏᴅᴇ ᴛᴏ 720ᴘ"),
+            BotCommand("add", "➕ ᴀᴅᴅ ꜰɪʟᴇ ᴛᴏ ᴍᴇʀɢᴇ ǫᴜᴇᴜᴇ"),
+            BotCommand("addchat", "✅ ᴀᴜᴛʜᴏʀɪᴢᴇ ᴄʜᴀᴛ / ᴜꜱᴇʀ"),
+            BotCommand("addsudo", "👑 ᴀᴅᴅ ꜱᴜᴅᴏ ᴏᴘᴇʀᴀᴛᴏʀ"),
+            BotCommand("af", "🔊 ᴀᴜᴅɪᴏ ꜱᴛʀᴇᴀᴍ & ʟᴀɴɢ ꜱᴇʟᴇᴄᴛᴏʀ"),
+            BotCommand("ban", "🚫 ʙᴀɴ ᴀ ᴜꜱᴇʀ"),
+            BotCommand("batch", "📦 ʙᴀᴛᴄʜ ᴇɴᴄᴏᴅᴇ ʟɪɴᴋꜱ"),
+            BotCommand("broadcast", "📢 ʙʀᴏᴀᴅᴄᴀꜱᴛ ᴛᴏ ᴀʟʟ ᴜꜱᴇʀꜱ"),
+            BotCommand("cancel", "🛑 ᴄᴀɴᴄᴇʟ ᴀᴄᴛɪᴠᴇ ᴛᴀꜱᴋ"),
+            BotCommand("clean", "🧹 ᴄʟᴇᴀʀ ᴊᴜɴᴋ ꜰɪʟᴇꜱ"),
+            BotCommand("clear", "🗑 ᴄʟᴇᴀʀ ᴘʀᴏᴄᴇꜱꜱɪɴɢ ǫᴜᴇᴜᴇ"),
+            BotCommand("compress", "📦 ᴄᴏᴍᴘʀᴇꜱꜱ ᴠɪᴅᴇᴏ ꜱɪᴢᴇ"),
+            BotCommand("del_thumb", "🗑 ᴅᴇʟᴇᴛᴇ ᴛʜᴜᴍʙɴᴀɪʟ"),
+            BotCommand("delsudo", "➖ ʀᴇᴍᴏᴠᴇ ꜱᴜᴅᴏ ᴏᴘᴇʀᴀᴛᴏʀ"),
+            BotCommand("delthumb", "🗑 ᴅᴇʟᴇᴛᴇ ᴛʜᴜᴍʙɴᴀɪʟ"),
+            BotCommand("dupload", "📄 ᴜᴘʟᴏᴀᴅ ʟᴏᴄᴀʟ ꜰɪʟᴇ ᴀꜱ ᴅᴏᴄ"),
+            BotCommand("encode", "🎬 ᴇɴᴄᴏᴅᴇ ᴡɪᴛʜ ʏᴏᴜʀ ꜱᴇᴛᴛɪɴɢꜱ"),
+            BotCommand("exec", "🐍 ᴇxᴇᴄᴜᴛᴇ ᴘʏᴛʜᴏɴ (ᴏᴡɴᴇʀ)"),
+            BotCommand("extract", "📤 ᴇxᴛʀᴀᴄᴛ ᴀᴜᴅɪᴏ / ꜱᴜʙ ᴛʀᴀᴄᴋꜱ"),
+            BotCommand("fetch", "🌐 ᴅᴏᴡɴʟᴏᴀᴅ & ᴇɴᴄᴏᴅᴇ ᴜʀʟ/ᴛᴏʀʀᴇɴᴛ"),
+            BotCommand("gupload", "☁️ ᴜᴘʟᴏᴀᴅ ʟᴏᴄᴀʟ ꜰɪʟᴇ ᴛᴏ ᴅʀɪᴠᴇ"),
+            BotCommand("help", "📜 ᴅɪꜱᴘʟᴀʏ ʜᴇʟᴘ ᴍᴇɴᴜ"),
+            BotCommand("logs", "📋 ꜰᴇᴛᴄʜ ʀᴜɴᴛɪᴍᴇ ʟᴏɢꜱ"),
+            BotCommand("mediainfo", "📊 2ᴍʙ ᴍᴇᴅɪᴀɪɴꜰᴏ (ɢʀᴀᴘʜ.ᴏʀɢ)"),
+            BotCommand("merge", "🔀 ᴍᴇʀɢᴇ ꜱᴛᴜᴅɪᴏ"),
+            BotCommand("metadata", "🏷 ᴍᴇᴛᴀᴅᴀᴛᴀ & ʀᴇɴᴀᴍᴇ ᴇᴅɪᴛᴏʀ"),
+            BotCommand("mux", "🔀 ᴍᴜx ᴠɪᴅᴇᴏ, ᴀᴜᴅɪᴏ & ꜱᴜʙꜱ"),
+            BotCommand("ping", "🏓 ᴄʜᴇᴄᴋ ʙᴏᴛ ʟᴀᴛᴇɴᴄʏ"),
+            BotCommand("queue", "📋 ᴠɪᴇᴡ ᴛᴀꜱᴋ ǫᴜᴇᴜᴇ"),
+            BotCommand("reset", "♻️ ʀᴇꜱᴇᴛ ꜱᴇᴛᴛɪɴɢꜱ"),
+            BotCommand("restart", "🔄 ʀᴇʙᴏᴏᴛ ᴛʜᴇ ʙᴏᴛ"),
+            BotCommand("rmaudio", "✂️ ʀᴇᴍᴏᴠᴇ ᴀᴜᴅɪᴏ ᴛʀᴀᴄᴋꜱ"),
+            BotCommand("rmchat", "❌ ʀᴇᴍᴏᴠᴇ ᴀᴜᴛʜᴏʀɪᴢᴇᴅ ᴄʜᴀᴛ"),
+            BotCommand("rmstream", "✂️ ʀᴇᴍᴏᴠᴇ ꜱᴛʀᴇᴀᴍꜱ"),
+            BotCommand("rmsub", "✂️ ʀᴇᴍᴏᴠᴇ ꜱᴜʙᴛɪᴛʟᴇ ᴛʀᴀᴄᴋꜱ"),
+            BotCommand("rmsudo", "➖ ʀᴇᴍᴏᴠᴇ ꜱᴜᴅᴏ ᴏᴘᴇʀᴀᴛᴏʀ"),
+            BotCommand("sample", "🎞 ɢᴇɴᴇʀᴀᴛᴇ ᴘʀᴇᴠɪᴇᴡ ꜱᴀᴍᴘʟᴇ"),
+            BotCommand("set_thumb", "🖼 ꜱᴇᴛ ᴀᴜᴛᴏ ꜰʜᴅ ᴄᴏᴠᴇʀ ᴛʜᴜᴍʙ"),
+            BotCommand("setthumb", "🖼 ꜱᴇᴛ ᴀᴜᴛᴏ ꜰʜᴅ ᴄᴏᴠᴇʀ ᴛʜᴜᴍʙ"),
+            BotCommand("settings", "⚙️ ᴍᴀɴᴀɢᴇ ꜱᴇᴛᴛɪɴɢꜱ"),
+            BotCommand("sh", "💻 ᴇxᴇᴄᴜᴛᴇ ꜱʜᴇʟʟ (ᴏᴡɴᴇʀ)"),
+            BotCommand("speedtest", "🚀 ɴᴇᴛᴡᴏʀᴋ ꜱᴘᴇᴇᴅ ᴛᴇꜱᴛ"),
+            BotCommand("ss", "📸 ᴄᴀᴘᴛᴜʀᴇ ꜱᴄʀᴇᴇɴꜱʜᴏᴛꜱ"),
+            BotCommand("start", "⚡ ꜱᴛᴀʀᴛ & ᴄʜᴇᴄᴋ ꜱᴛᴀᴛᴜꜱ"),
+            BotCommand("stats", "📊 ᴇɴɢɪɴᴇ ꜱᴛᴀᴛɪꜱᴛɪᴄꜱ"),
+            BotCommand("status", "🔥 ꜱᴇʀᴠᴇʀ ꜱᴛᴀᴛᴜꜱ"),
+            BotCommand("streams", "✂️ ᴋᴇᴇᴘ/ʀᴇᴍᴏᴠᴇ ᴛʀᴀᴄᴋꜱ"),
+            BotCommand("sub", "💬 ᴀᴅᴅ / ʙᴜʀɴ ꜱᴜʙᴛɪᴛʟᴇꜱ"),
+            BotCommand("thumb", "👁 ᴠɪᴇᴡ ᴛʜᴜᴍʙɴᴀɪʟ & ꜰʜᴅ ᴛᴏɢɢʟᴇ"),
+            BotCommand("unban", "✅ ᴜɴʙᴀɴ ᴀ ᴜꜱᴇʀ"),
+            BotCommand("update", "📶 ᴘᴜʟʟ ʟᴀᴛᴇꜱᴛ ᴜᴘᴅᴀᴛᴇꜱ"),
+            BotCommand("viewthumb", "👁 ᴠɪᴇᴡ ᴛʜᴜᴍʙɴᴀɪʟ & ꜰʜᴅ ᴛᴏɢɢʟᴇ"),
+            BotCommand("vset", "🔍 ᴠɪᴇᴡ ᴜꜱᴇʀ ꜱᴇᴛᴛɪɴɢꜱ"),
+            BotCommand("vupload", "🎬 ᴜᴘʟᴏᴀᴅ ʟᴏᴄᴀʟ ꜰɪʟᴇ ᴀꜱ ᴠɪᴅᴇᴏ"),
+            BotCommand("watermark", "💧 ᴡᴀᴛᴇʀᴍᴀʀᴋ ꜱᴇᴛᴛɪɴɢꜱ"),
+        ]
+        # Normal users see only help-message commands
+        await app.set_bot_commands(user_commands, scope=BotCommandScopeDefault())
+        # Owner(s) see all A-Z commands
+        for oid in owner:
+            try:
+                await app.set_bot_commands(owner_commands, scope=BotCommandScopeChat(chat_id=oid))
+            except Exception as oe:
+                LOGGER.warning(f"Failed setting owner commands for {oid}: {oe}")
     except Exception as e:
         pass
     try:

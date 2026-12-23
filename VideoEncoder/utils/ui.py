@@ -89,43 +89,47 @@ def bar(percent, width: int = 12) -> str:
 
 
 def card(title, rows=None, percent=None, note=None, icon='', footer=None) -> str:
-    """tree style card, single line breaks only.
+    """compact blockquote style card with zero extra blank line gaps.
 
     rows: list of (label, value) -> value rendered in <code>
           or (label, value, True) -> value inserted as raw html
-    percent: shows a progress bar line under the title
-    note: small italic line at the bottom
+    percent: shows a progress bar line inside the blockquote
+    note: small italic line below/inside the blockquote
     footer: raw html line at the bottom (already formatted)
     """
     head = f"{icon} " if icon else ''
-    lines = [f"<b>{head}{sc(title)}</b>"]
+    title_line = f"<b>{head}{sc(title)}</b>"
 
+    body = []
     if percent is not None:
         try:
             shown = f"{float(percent):.1f}".rstrip('0').rstrip('.')
         except (TypeError, ValueError):
             shown = '0'
-        lines.append(f"{bar(percent)} <b>{shown}%</b>")
+        body.append(f"{bar(percent)} <b>{shown}%</b>")
 
     rows = [r for r in (rows or []) if r]
-    for i, row in enumerate(rows):
-        glyph = '╰' if i == len(rows) - 1 else '├'
+    for row in rows:
         label, value = row[0], row[1]
         raw = len(row) > 2 and row[2]
         value = value if raw else f"<code>{esc(value)}</code>"
-        lines.append(f"{glyph} {sc(label)} › {value}")
+        body.append(f"<b>• {sc(label)}:</b> {value}")
 
     if note:
-        lines.append(f"<i>{sc(note)}</i>")
+        body.append(f"<i>{sc(note)}</i>")
+
+    out = title_line
+    if body:
+        out += f"<blockquote>" + "\n".join(body) + "</blockquote>"
     if footer:
-        lines.append(footer)
-    return '\n'.join(lines)
+        out += f"<b>{footer}</b>" if not footer.lstrip().startswith('<') else footer
+    return out
 
 
 def title_only(text, icon='') -> str:
-    """bold one liner status message"""
+    """compact blockquote one-liner status message"""
     head = f"{icon} " if icon else ''
-    return f"<b>{head}{sc(text)}</b>"
+    return f"<blockquote><b>{head}{sc(text)}</b></blockquote>"
 
 
 def status(text, icon='') -> str:
@@ -134,10 +138,6 @@ def status(text, icon='') -> str:
 
 
 def tree(lines) -> str:
-    """turn plain lines into a tree: ├ a / ├ b / ╰ c (text passed through sc)"""
+    """turn plain lines into compact bullet lines (zero extra gaps)"""
     lines = [l for l in lines if l]
-    out = []
-    for i, line in enumerate(lines):
-        glyph = '╰' if i == len(lines) - 1 else '├'
-        out.append(f"{glyph} {sc(line)}")
-    return '\n'.join(out)
+    return '\n'.join(f"• {sc(line)}" for line in lines)

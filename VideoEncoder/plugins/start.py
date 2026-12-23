@@ -49,60 +49,38 @@ def uptime():
 
 
 def build_start_text(mention):
-    tagline = sc("i've been waiting for you, babe! send me your heavy videos and let me handle them with care ~ 🔥")
     return (
-        f"<b>{sc('hey gorgeous')} {mention}... ✨</b>\n"
-        f"<i>{tagline}</i>\n"
-        f"├ <b>{sc('speed')}</b> › ⚡ {sc('ultra fast')}\n"
-        f"├ <b>{sc('quality')}</b> › 🎯 {sc('unmatched')}\n"
-        f"╰ <b>{sc('mode')}</b> › 😈 {sc('ready for action')}"
+        f"<blockquote><b>👋 Hᴇʏ ɢᴏʀɢᴇᴏᴜꜱ, {mention}! ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ ᴛʜᴇ Mᴏsᴛ Aᴅᴠᴀɴᴄᴇᴅ Vɪᴅᴇᴏ Eɴᴄᴏᴅɪɴɢ &amp; Mᴇᴅɪᴀ Bᴏᴛ!</b></blockquote>"
+        f"<blockquote expandable><b>ᴡɪᴛʜ ᴍʏ ᴘᴏᴡᴇʀꜰᴜʟ ꜰᴇᴀᴛᴜʀᴇs, ʏᴏᴜ ᴄᴀɴ ᴄᴏᴍᴘʀᴇss ᴠɪᴅᴇᴏs ᴛᴏ 360ᴘ–1080ᴘ, ᴍᴇʀɢᴇ ᴍᴜʟᴛɪ-ᴀᴜᴅɪᴏ &amp; sᴜʙᴛɪᴛʟᴇs, ᴇᴅɪᴛ/ʀᴇᴍᴏᴠᴇ ᴛʀᴀᴄᴋs ʟᴏssʟᴇssʟʏ, ᴀɴᴅ ɢᴇɴᴇʀᴀᴛᴇ ᴍᴇᴅɪᴀɪɴғᴏ, sᴀᴍᴘʟᴇs &amp; sᴄʀᴇᴇɴsʜᴏᴛs ᴀᴛ ʙʟᴀᴢɪɴɢ sᴘᴇᴇᴅs.</b></blockquote>"
+        f"<blockquote><b>🔹 ʀᴇᴀᴅʏ ᴛᴏ ʙᴇɢɪɴ? ᴊᴜsᴛ sᴇɴᴅ ᴍᴇ ᴀɴʏ ꜰɪʟᴇ! 🔹 ᴄʜᴇᴄᴋ /settings ʙᴇғᴏʀᴇ sᴛᴀʀᴛɪɴɢ ʏᴏᴜʀ ғɪʀsᴛ ᴊᴏʙ.</b></blockquote>"
     )
-
-
-_HELP_USER = [
-    "send any video or media file directly",
-    "/360p, /480p, /540p, /576p, /720p, /1080p › compress directly (optional: `-crf23` or `-crf 23`)",
-    "/fetch › encode url / magnet / torrent (`/fetch [url] | [filename]`)",
-    "/batch › encode links in batch",
-    "/merge › merge video+video, multi-audio, custom subs, or all-in-one (/add)", 
-    "/streams › remove or keep specific audio & sub tracks (/rmaudio, /rmsub)",
-    "/queue › check current queue status",
-    "/settings › customize your video & auto-rename options",
-    "/stats › check my engine condition",
-]
-
-_HELP_ADMIN = [
-    "/clean › clear junk files",
-    "/clear › clear processing queue",
-    "/update › pull fresh updates",
-    "/restart › reboot the bot",
-]
 
 
 def build_help_text(with_support=True):
-    text = (
-        f"<b>✨ {sc('hey babe, here is everything i can do for you ~ 🔥')}</b>\n"
-        f"<b>📌 {sc('user menu')}</b>\n"
-        f"{tree(_HELP_USER)}\n"
-        f"<b>⚡ {sc('admin controls')}</b>\n"
-        f"{tree(_HELP_ADMIN)}"
+    return (
+        "📜 <b>ᴜꜱᴇʀ ᴄᴏᴍᴍᴀɴᴅꜱ ʟɪꜱᴛ:</b>"
+        "<blockquote expandable><b>• /start - ꜱᴛᴀʀᴛ ᴛʜᴇ ʙᴏᴛ &amp; ᴄʜᴇᴄᴋ ꜱᴛᴀᴛᴜꜱ\n"
+        "• /360p, /480p, /540p, /576p, /720p, /1080p › ᴄᴏᴍᴘʀᴇꜱꜱ ᴅɪʀᴇᴄᴛʟʏ (ᴏᴘᴛɪᴏɴᴀʟ: -crf23 ᴏʀ -crf 23)\n"
+        "• /fetch › ᴇɴᴄᴏᴅᴇ ᴜʀʟ / ᴍᴀɢɴᴇᴛ / ᴛᴏʀʀᴇɴᴛ (/fetch [url] | [filename])\n"
+        "• /batch › ᴇɴᴄᴏᴅᴇ ʟɪɴᴋꜱ ɪɴ ʙᴀᴛᴄʜ\n"
+        "• /merge › ᴍᴇʀɢᴇ ᴠɪᴅᴇᴏ+ᴠɪᴅᴇᴏ, ᴍᴜʟᴛɪ-ᴀᴜᴅɪᴏ, ᴄᴜꜱᴛᴏᴍ ꜱᴜʙꜱ, ᴏʀ ᴀʟʟ-ɪɴ-ᴏɴᴇ (/add)\n"
+        "• /streams › ʀᴇᴍᴏᴠᴇ ᴏʀ ᴋᴇᴇᴘ ꜱᴘᴇᴄɪꜰɪᴄ ᴀᴜᴅɪᴏ &amp; ꜱᴜʙ ᴛʀᴀᴄᴋꜱ (/rmaudio, /rmsub)\n"
+        "• /queue › ᴄʜᴇᴄᴋ ᴄᴜʀʀᴇɴᴛ ǫᴜᴇᴜᴇ ꜱᴛᴀᴛᴜꜱ\n"
+        "• /settings › ᴄᴜꜱᴛᴏᴍɪᴢᴇ ʏᴏᴜʀ ᴠɪᴅᴇᴏ &amp; ᴀᴜᴛᴏ-ʀᴇɴᴀᴍᴇ ᴏᴘᴛɪᴏɴꜱ\n"
+        "• /stats › ᴄʜᴇᴄᴋ ᴍʏ ᴇɴɢɪɴᴇ ᴄᴏɴᴅɪᴛɪᴏɴ</b></blockquote>"
+        "<b>✨ ɪꜰ ʏᴏᴜ ɴᴇᴇᴅ ᴜᴘᴅᴀᴛᴇꜱ ᴏʀ ꜱᴜᴘᴘᴏʀᴛ, ᴛᴀᴘ ᴛʜᴇ ʙᴜᴛᴛᴏɴꜱ ʙᴇʟᴏᴡ</b>"
     )
-    if with_support:
-        text += (
-            f"\n<b>💬 {sc('main channel')}</b> › <a href='https://t.me/Unrated_Coder'>{sc('click here')}</a>"
-            f"\n<b>💖 {sc('support')}</b> › <a href='https://t.me/anireal_support'>@anireal_support</a>"
-        )
-    return text
 
 
 def build_about_text():
     return (
-        f"<b>ℹ️ {sc('about this bot ~ ✨')}</b>\n"
-        f"<i>⚡ {sc('a high-performance asynchronous video processing, compression & encoding bot.')}</i>\n"
-        f"├ <b>{sc('developer')}</b> › <a href='https://t.me/Og_Luffytaro'>@Og_Luffytaro</a>\n"
-        f"├ <b>{sc('main channel')}</b> › <a href='https://t.me/Unrated_Coder'>@Unrated_Coder</a>\n"
-        f"├ <b>{sc('support group')}</b> › <a href='https://t.me/anireal_support'>@anireal_support</a>\n"
-        f"╰ <b>{sc('library')}</b> › <code>cbgram + cbcrypto + Python + FFmpeg</code>"
+        "ℹ️<b> ᴀʙᴏᴜᴛ ᴛʜɪꜱ ʙᴏᴛ:</b>"
+        "<blockquote><i>ᴀ ʜɪɢʜ-ᴘᴇʀꜰᴏʀᴍᴀɴᴄᴇ ᴀꜱʏɴᴄʜʀᴏɴᴏᴜꜱ ᴠɪᴅᴇᴏ ᴘʀᴏᴄᴇꜱꜱɪɴɢ, ᴄᴏᴍᴘʀᴇꜱꜱɪᴏɴ &amp; ᴇɴᴄᴏᴅɪɴɢ ʙᴏᴛ.</i></blockquote>"
+        "<blockquote><b>🤖 ʙᴏᴛ ᴅᴇᴛᴀɪʟꜱ:</b>\n"
+        "<b>• ᴠᴇʀꜱɪᴏɴ:</b> <code>4.𝟶.1</code>\n"
+        "<b>• ꜰʀᴀᴍᴇᴡᴏʀᴋ:</b> <code>ᴄʙɢʀᴀᴍ</code>\n"
+        "<b>• ᴅᴀᴛᴀʙᴀꜱᴇ:</b> <code>ᴍᴏɴɢᴏᴅʙ</code> (ᴍᴏᴛᴏʀ-ᴀꜱʏɴᴄɪᴏ)\n"
+        "<b>• ᴅᴇᴠᴇʟᴏᴘᴇʀ: <a href=\"https://t.me/OG_Luffytaro\">Lᴜғғʏᴛᴀʀᴏ シ︎</a></b></blockquote>"
     )
 
 
@@ -151,7 +129,8 @@ async def help_message(app, message):
     from cbgram.types import InlineKeyboardMarkup
     from ..utils.helper import StyledButton
     help_but = InlineKeyboardMarkup([
-        [StyledButton("ꜱᴇᴛᴛɪɴɢꜱ", callback_data="OpenSettings", style="success")]
+        [StyledButton("ᴜᴘᴅᴀᴛᴇꜱ", url="https://t.me/Unrated_Coder", style="primary"), StyledButton("ꜱᴜᴘᴘᴏʀᴛ", url="https://t.me/anireal_support", style="primary")],
+        [StyledButton("ʙᴀᴄᴋ", callback_data="start_menu", style="primary"), StyledButton("ᴄʟᴏꜱᴇ", callback_data="closeMeh", style="danger")],
     ])
     await message.reply(text=build_help_text(), disable_web_page_preview=True, reply_markup=help_but)
 

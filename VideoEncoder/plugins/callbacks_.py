@@ -51,9 +51,10 @@ async def callback_handlers(bot: Client, cb: CallbackQuery):
             await cb.message.edit_text(text, disable_web_page_preview=True, reply_markup=InlineKeyboardMarkup(buttons))
 
         elif cb.data == "help_menu":
-            msg = build_help_text(with_support=False)
+            msg = build_help_text(with_support=True)
             buttons = [
-                [StyledButton("ʙᴀᴄᴋ", callback_data="start_menu", style="primary"), StyledButton("ᴄʟᴏꜱᴇ", callback_data="closeMeh", style="danger")]
+                [StyledButton("ᴜᴘᴅᴀᴛᴇꜱ", url="https://t.me/Unrated_Coder", style="primary"), StyledButton("ꜱᴜᴘᴘᴏʀᴛ", url="https://t.me/anireal_support", style="primary")],
+                [StyledButton("ʙᴀᴄᴋ", callback_data="start_menu", style="primary"), StyledButton("ᴄʟᴏꜱᴇ", callback_data="closeMeh", style="danger")],
             ]
             await cb.message.edit_text(msg, disable_web_page_preview=True, reply_markup=InlineKeyboardMarkup(buttons))
 
