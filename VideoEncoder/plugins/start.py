@@ -220,13 +220,83 @@ async def font_message(app, message):
     if not c:
         return
     await AddUserToDatabase(app, message)
-    reply = await message.reply_text(card('rebooting engines', rows=[('status', 'hold tight babe')], icon='🔄'))
-    textx = card("restart done", rows=[("status", "ready for action")], icon="✅")
-    await reply.edit_text(textx)
+    import json
+    import sys
+    from .. import data as task_queue
+
+    reply = await message.reply_text(card('rebooting engines', rows=[('status', 'stopping active tasks & alerting users...')], icon='🔄'))
+
+    # Collect all users with active or queued tasks
+    notify_targets = set()
+    status_path = os.path.join(download_dir, "status.json")
+    if os.path.exists(status_path):
+        try:
+            with open(status_path, "r") as f:
+                st = json.load(f)
+            if st.get("running") and st.get("user"):
+                notify_targets.add((int(st["user"]), int(st["user"])))
+        except Exception:
+            pass
+        try:
+            os.remove(status_path)
+        except Exception:
+            pass
+
+    for item in list(task_queue):
+        try:
+            u = getattr(item, "from_user", None)
+            ch = getattr(item, "chat", None)
+            if ch and u:
+                notify_targets.add((ch.id, u.id))
+        except Exception:
+            pass
+    task_queue.clear()
+
     try:
-        exit()
-    finally:
-        osexecl(executable, executable, "-m", "VideoEncoder")
+        from .merge import merge_sessions
+        for (cid, uid), sess in list(merge_sessions.items()):
+            if sess.get("running"):
+                notify_targets.add((cid, uid))
+        merge_sessions.clear()
+    except Exception:
+        pass
+
+    try:
+        from .streams import stream_sessions
+        for (cid, _mid), sess in list(stream_sessions.items()):
+            if sess.get("running") and sess.get("user_id"):
+                notify_targets.add((cid, sess["user_id"]))
+        stream_sessions.clear()
+    except Exception:
+        pass
+
+    # Alert affected users that their task was stopped due to bot restart
+    alert_text = card(
+        "task stopped · restarting",
+        rows=[("reason", "bot is restarting for updates"), ("action", "please resend your file in a few seconds")],
+        icon="⚠️",
+    )
+    for cid, _uid in notify_targets:
+        try:
+            await app.send_message(chat_id=cid, text=alert_text)
+        except Exception:
+            pass
+
+    # Save restart confirmation target so __main__.py confirms after reboot
+    try:
+        os.makedirs(download_dir, exist_ok=True)
+        with open(os.path.join(download_dir, "restart_msg.json"), "w") as f:
+            json.dump({"chat_id": reply.chat.id, "msg_id": reply.id, "notified": len(notify_targets)}, f)
+    except Exception:
+        pass
+
+    sys.stdout.flush()
+    sys.stderr.flush()
+    try:
+        await app.stop()
+    except Exception:
+        pass
+    os.execv(sys.executable, [sys.executable, "-m", "VideoEncoder"])
 
 
 @Client.on_message(filters.command('update'))

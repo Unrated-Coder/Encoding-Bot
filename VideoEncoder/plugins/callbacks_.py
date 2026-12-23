@@ -16,6 +16,7 @@ from ..utils.settings import (AudioSettings, ExtraSettings, OpenSettings,
 from ..plugins.panel import active_prompts, StyledButton
 from cbgram.types import InlineKeyboardMarkup
 from .start import showw_status, build_start_text, build_help_text, build_about_text
+from ..utils.helper import check_chat
 from ..utils.ui import card, sc, title_only
 from ..video_utils.audio_selector import sessions
 

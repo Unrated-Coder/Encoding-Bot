@@ -75,6 +75,22 @@ async def main():
         await app.set_bot_commands(commands)
     except Exception as e:
         pass
+    try:
+        import json, os
+        from . import download_dir
+        rmsg_path = os.path.join(download_dir, "restart_msg.json")
+        if os.path.exists(rmsg_path):
+            with open(rmsg_path, "r") as f:
+                rmsg = json.load(f)
+            os.remove(rmsg_path)
+            n_users = rmsg.get("notified", 0)
+            await app.edit_message_text(
+                chat_id=rmsg["chat_id"],
+                message_id=rmsg["msg_id"],
+                text=f"<b>✅ Restart Done!</b>\n├ <b>Status</b> › Ready for action\n╰ <b>Users Notified</b> › {n_users}",
+            )
+    except Exception as _re:
+        LOGGER.warning(f"restart_msg confirm failed: {_re}")
     await app.send_message(chat_id=log, text=f'<b>Bot Started! @{(await app.get_me()).username}</b>')
     await idle()
     await app.stop()
