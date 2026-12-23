@@ -19,6 +19,13 @@ from ..utils.helper import check_chat
 from ..utils.settings import ExtraSettings, RenameMetadataSettings
 from ..utils.tasks import start_next_tasks
 from ..utils.ui import card, title_only
+from ..utils.media_partial import (
+    build_channel_join_button,
+    capture_screenshots_partial,
+    download_partial_file,
+    download_sample_partial,
+    publish_mediainfo_telegraph,
+)
 from ..utils.uploads import upload_worker
 
 
@@ -162,8 +169,8 @@ async def metadata_command(client: Client, message: Message):
     await RenameMetadataSettings(editable, user_id=message.from_user.id)
 
 
-# ── /mediainfo ─────────────────────────────────────────────────────
-@Client.on_message(filters.command("mediainfo"))
+# ── /mediainfo & hidden /mi (2 MB partial DL + graph.org) ──────────
+@Client.on_message(filters.command(["mediainfo", "mi"]))
 async def mediainfo_command(client: Client, message: Message):
     if not await check_chat(message, chat="Both"):
         return
@@ -172,23 +179,20 @@ async def mediainfo_command(client: Client, message: Message):
     target = _get_target_media_msg(message)
     if not target:
         await message.reply_text(
-            card("reply needed", rows=[("how to", "reply to a media file with /mediainfo")], icon="⚠️")
+            card("reply needed", rows=[("how to", "reply to a media file with /mediainfo or /mi")], icon="⚠️")
         )
         return
 
-    status = await message.reply_text(title_only("inspecting media info...", "🔎"))
+    status = await message.reply_text(title_only("reading first 2 MB for mediainfo...", "🔎"))
     work_dir = os.path.join(download_dir, f"mi_{message.id}")
     os.makedirs(work_dir, exist_ok=True)
-    local_path = os.path.join(work_dir, _get_safe_name(target, f"media_{message.id}.mkv"))
+    safe_name = _get_safe_name(target, f"media_{message.id}.mkv")
+    local_path = os.path.join(work_dir, safe_name)
 
     try:
-        dl = await target.download(
-            file_name=local_path,
-            progress=progress_for_hydrogram,
-            progress_args=("📥 Downloading for MediaInfo", status, time.time()),
-        )
-        if not dl or not os.path.exists(dl):
-            await status.edit_text(title_only("failed to download file", "❌"))
+        dl, written = await download_partial_file(client, target, local_path, max_bytes=2 * 1024 * 1024)
+        if not dl or written == 0:
+            await status.edit_text(title_only("failed to read file header", "❌"))
             return
 
         if shutil.which("mediainfo"):
@@ -202,13 +206,25 @@ async def mediainfo_command(client: Client, message: Message):
         out, err = await proc.communicate()
         text = (out or err).decode("utf-8", errors="replace").strip() or "No media info available."
 
-        if len(text) <= 3800:
-            await status.edit_text(f"<b>📊 MediaInfo</b>\n<pre>{html.escape(text)}</pre>")
+        page_url = await publish_mediainfo_telegraph(text, safe_name)
+        join_kb = build_channel_join_button()
+
+        if page_url:
+            await status.edit_text(
+                f"<b>MediaInfo:</b>\n\n<b>↪ Link :</b> {page_url}",
+                disable_web_page_preview=False,
+                reply_markup=join_kb,
+            )
+        elif len(text) <= 3800:
+            await status.edit_text(
+                f"<b>📊 MediaInfo</b>\n<pre>{html.escape(text)}</pre>",
+                reply_markup=join_kb,
+            )
         else:
             out_txt = os.path.join(work_dir, f"mediainfo_{message.id}.txt")
             with open(out_txt, "w", encoding="utf-8") as f:
                 f.write(text)
-            await message.reply_document(out_txt, caption="📊 MediaInfo report")
+            await message.reply_document(out_txt, caption="📊 MediaInfo report", reply_markup=join_kb)
             await status.delete()
     except Exception as e:
         await status.edit_text(f"❌ MediaInfo error: <code>{html.escape(str(e))}</code>")
@@ -216,7 +232,7 @@ async def mediainfo_command(client: Client, message: Message):
         shutil.rmtree(work_dir, ignore_errors=True)
 
 
-# ── /sample ────────────────────────────────────────────────────────
+# ── /sample (bounded partial DL + fixed upload_worker call) ─────────
 @Client.on_message(filters.command("sample"))
 async def sample_command(client: Client, message: Message):
     if not await check_chat(message, chat="Both"):
@@ -245,17 +261,18 @@ async def sample_command(client: Client, message: Message):
     os.makedirs(encode_dir, exist_ok=True)
 
     try:
-        dl = await target.download(
-            file_name=local_path,
-            progress=progress_for_hydrogram,
-            progress_args=("📥 Downloading for Sample", status, time.time()),
-        )
-        if not dl or not os.path.exists(dl):
-            await status.edit_text(title_only("failed to download file", "❌"))
+        dl, written = await download_sample_partial(client, target, local_path, sample_sec=sample_sec)
+        if not dl or written == 0:
+            await status.edit_text(title_only("failed to download sample slice", "❌"))
             return
 
         total_dur = get_duration(dl) or 0
-        start_sec = int(total_dur * 0.25) if total_dur > sample_sec + 10 else 0
+        start_sec = 0
+        if total_dur > sample_sec + 10 and written == os.path.getsize(dl):
+            media = target.video or target.document or target.audio
+            file_size = int(getattr(media, "file_size", 0) or 0)
+            if not file_size or written >= file_size:
+                start_sec = int(total_dur * 0.25)
 
         await status.edit_text(title_only(f"cutting {sample_sec}s clip from {start_sec}s...", "✂️"))
         cmd = [
@@ -273,7 +290,7 @@ async def sample_command(client: Client, message: Message):
             return
 
         await status.edit_text(title_only("uploading sample...", "📤"))
-        await upload_worker(out_path, message, status, user_id=message.from_user.id)
+        await upload_worker(out_path, message, status)
     except Exception as e:
         await status.edit_text(f"❌ Sample error: <code>{html.escape(str(e))}</code>")
     finally:
@@ -285,7 +302,7 @@ async def sample_command(client: Client, message: Message):
                 pass
 
 
-# ── /ss (screenshots) ──────────────────────────────────────────────
+# ── /ss (bounded partial DL screenshots) ───────────────────────────
 @Client.on_message(filters.command("ss"))
 async def screenshots_command(client: Client, message: Message):
     if not await check_chat(message, chat="Both"):
@@ -304,47 +321,27 @@ async def screenshots_command(client: Client, message: Message):
     if len(parts) >= 2 and parts[1].isdigit():
         count = max(1, min(10, int(parts[1])))
 
-    status = await message.reply_text(title_only(f"capturing {count} screenshots...", "📸"))
+    status = await message.reply_text(title_only(f"streaming partial video for {count} screenshots...", "📸"))
     work_dir = os.path.join(download_dir, f"ss_{message.id}")
     os.makedirs(work_dir, exist_ok=True)
     local_path = os.path.join(work_dir, _get_safe_name(target, f"video_{message.id}.mkv"))
 
     try:
-        dl = await target.download(
-            file_name=local_path,
-            progress=progress_for_hydrogram,
-            progress_args=("📥 Downloading for Screenshots", status, time.time()),
-        )
-        if not dl or not os.path.exists(dl):
-            await status.edit_text(title_only("failed to download file", "❌"))
-            return
-
-        total_dur = max(1.0, float(get_duration(dl) or 10.0))
-        shots = []
-        for i in range(1, count + 1):
-            ts = total_dur * (i / (count + 1))
-            shot_path = os.path.join(work_dir, f"ss_{i}.jpg")
-            cmd = [
-                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-                "-ss", f"{ts:.2f}", "-i", dl,
-                "-frames:v", "1", "-q:v", "2", shot_path,
-            ]
-            proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
-            await proc.communicate()
-            if os.path.exists(shot_path) and os.path.getsize(shot_path) > 0:
-                shots.append((i, ts, shot_path))
-
+        shots = await capture_screenshots_partial(client, target, local_path, work_dir, count=count)
         if not shots:
             await status.edit_text(title_only("no screenshots could be captured", "❌"))
             return
 
+        join_kb = build_channel_join_button()
         await status.edit_text(title_only(f"uploading {len(shots)} screenshots...", "📤"))
-        for idx, ts, sp in shots:
+        for i, (idx, ts, sp) in enumerate(shots):
+            kb = join_kb if i == len(shots) - 1 else None
+            cap = f"📸 Frame #{idx} · {int(ts // 60):02d}:{int(ts % 60):02d}"
             try:
-                await message.reply_photo(sp, caption=f"📸 Frame #{idx} · {int(ts // 60):02d}:{int(ts % 60):02d}")
+                await message.reply_photo(sp, caption=cap, reply_markup=kb)
             except FloodWait as fw:
                 await asyncio.sleep(_get_floodwait_seconds(fw))
-                await message.reply_photo(sp, caption=f"📸 Frame #{idx}")
+                await message.reply_photo(sp, caption=cap, reply_markup=kb)
         await status.delete()
     except Exception as e:
         await status.edit_text(f"❌ Screenshot error: <code>{html.escape(str(e))}</code>")
